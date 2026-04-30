@@ -2,7 +2,7 @@ const CACHE_NAME = 'lefaite-v1';
 const LOCAL_ASSETS = [
   './',
   './index.html',
-  './landing.html',
+  './desk.html',
   './projects.json',
   './manifest.json',
   './icon.svg',
