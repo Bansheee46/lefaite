@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a1a">
+<title>LE FAÎTE — Android</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Italiana&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --md-primary:#d4af37;
+    --md-on-primary:#030303;
+    --md-primary-container:#2a2415;
+    --md-on-primary-container:#e8dca8;
+    --md-surface:#0f0f12;
+    --md-surface-variant:#1c1c20;
+    --md-on-surface:#e0e0e0;
+    --md-on-surface-variant:#888888;
+    --md-outline:#444444;
+    --md-outline-variant:#333333;
+    --md-elevation-1:0 1px 3px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
+    --md-elevation-2:0 3px 6px rgba(0,0,0,.4),0 2px 4px rgba(0,0,0,.3);
+    --md-elevation-3:0 10px 20px rgba(0,0,0,.4),0 3px 6px rgba(0,0,0,.3);
+    --md-ripple:rgba(212,175,55,.08);
+    --md-error:#cf6679;
+    --md-success:#4caf50;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body,html{width:100%;height:100%;overflow:hidden;font-family:'Roboto',system-ui,sans-serif;background:var(--md-surface);color:var(--md-on-surface);-webkit-font-smoothing:antialiased}
+  ::-webkit-scrollbar{display:none;width:0;height:0}
+
+  /* ===================== SPLASH ===================== */
+  #splash{position:fixed;inset:0;background:var(--md-surface);z-index:10000;display:flex;flex-direction:column;justify-content:center;align-items:center;transition:opacity .5s ease,visibility .5s}
+  #splash.done{opacity:0;visibility:hidden;pointer-events:none}
+  .splash-brand{font-family:'Italiana',serif;font-size:2.4rem;color:var(--md-primary);letter-spacing:.12em;opacity:0;animation:splashIn .7s ease forwards .15s}
+  .splash-sub{font-family:'Roboto',sans-serif;font-size:13px;font-weight:400;color:rgba(255,255,255,.4);margin-top:12px;letter-spacing:.06em;opacity:0;animation:splashIn .7s ease forwards .35s}
+  .splash-track{width:160px;height:3px;background:rgba(255,255,255,.06);margin-top:28px;border-radius:2px;overflow:hidden;position:relative}
+  .splash-bar{position:absolute;left:0;top:0;height:100%;width:0%;background:var(--md-primary);border-radius:2px;animation:splashLoad 1s ease forwards .3s}
+  @keyframes splashIn{to{opacity:1;transform:translateY(0)}from{opacity:0;transform:translateY(12px)}}
+  @keyframes splashLoad{0%{width:0%}50%{width:65%}100%{width:100%}}
+
+  /* ===================== STATUS BAR ===================== */
+  .status-bar{position:fixed;top:0;left:0;width:100%;height:24px;display:flex;justify-content:space-between;align-items:center;padding:0 16px 0 12px;z-index:100;font-size:12px;font-weight:500;letter-spacing:.02em;color:var(--md-on-surface);pointer-events:none;background:var(--md-surface)}
+  .status-left{display:flex;gap:6px;align-items:center}
+  .status-right{display:flex;gap:4px;align-items:center}
+  .status-bar svg{width:14px;height:10px}
+
+  /* ===================== TOP APP BAR ===================== */
+  .top-bar{position:fixed;top:24px;left:0;width:100%;height:56px;display:flex;align-items:center;padding:0 16px;z-index:90;background:var(--md-surface);transition:box-shadow .2s}
+  .top-bar.scrolled{box-shadow:var(--md-elevation-1)}
+  .top-bar-title{font-family:'Italiana',serif;font-size:22px;font-weight:400;color:var(--md-on-surface);flex:1;text-align:left}
+  .top-bar-action{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:none;background:transparent;cursor:pointer;position:relative;overflow:hidden;color:var(--md-on-surface-variant)}
+  .top-bar-action:active{background:var(--md-ripple)}
+
+  /* ===================== MAIN CONTENT ===================== */
+  .app-shell{position:fixed;top:80px;left:0;right:0;bottom:80px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+  .page{display:none;padding:0 16px 24px;min-height:100%}
+  .page.active{display:block;animation:pageIn .3s cubic-bezier(.4,0,.2,1)}
+  @keyframes pageIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+  /* ===================== HOME ===================== */
+  .home-hero{padding-top:8px;margin-bottom:24px}
+  .home-headline{font-family:'Roboto',sans-serif;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:8px}
+  .home-title{font-family:'Italiana',serif;font-size:36px;line-height:1.05;font-weight:400;color:var(--md-on-surface);margin-bottom:12px}
+  .home-title em{font-style:italic;color:var(--md-primary)}
+  .home-desc{font-size:14px;line-height:1.6;color:var(--md-on-surface-variant);margin-bottom:24px;font-weight:400;max-width:300px}
+
+  .featured-card{
+    background:var(--md-surface-variant);border-radius:16px;padding:20px;
+    box-shadow:var(--md-elevation-2);margin-bottom:20px;position:relative;overflow:hidden;
+    transition:box-shadow .2s,transform .15s; border:1px solid var(--md-outline-variant)
+  }
+  .featured-card:active{transform:scale(.985);box-shadow:var(--md-elevation-1)}
+  .featured-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--md-primary),#b8960c);border-radius:16px 16px 0 0}
+  .product-badge{font-family:'Roboto',sans-serif;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--md-primary);margin-bottom:10px;display:inline-block;padding:4px 10px;background:var(--md-primary-container);border-radius:8px}
+  .featured-card h3{font-family:'Italiana',serif;font-size:24px;line-height:1.05;font-weight:400;margin-bottom:10px;color:var(--md-on-surface)}
+  .featured-card p{font-size:13px;line-height:1.55;color:var(--md-on-surface-variant);margin-bottom:18px;font-weight:400;max-width:240px}
+  .product-footer{display:flex;justify-content:space-between;align-items:center}
+  .product-price{font-family:'Italiana',serif;font-size:22px;color:var(--md-on-surface);font-weight:400}
+  .btn-filled{padding:10px 20px;border-radius:50px;background:var(--md-primary);color:var(--md-on-primary);border:none;font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:box-shadow .2s,transform .15s;box-shadow:var(--md-elevation-1);text-transform:uppercase;letter-spacing:.05em;position:relative;overflow:hidden}
+  .btn-filled:active{transform:scale(.96);box-shadow:none}
+  .btn-outlined{padding:10px 20px;border-radius:50px;background:transparent;color:var(--md-primary);border:1.5px solid var(--md-outline);font-size:12px;font-weight:500;font-family:inherit;cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:.05em}
+  .btn-outlined:active{background:var(--md-primary-container)}
+
+  .home-bottom{text-align:center;padding:12px 0}
+  .home-bottom .label{font-family:'Roboto',sans-serif;font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--md-on-surface-variant);margin-bottom:8px}
+  .home-bottom h2{font-family:'Italiana',serif;font-size:26px;line-height:1;font-weight:400;color:var(--md-on-surface)}
+  .home-bottom h2 em{font-style:italic;color:var(--md-primary)}
+  .home-bottom p{font-size:12px;line-height:1.6;color:var(--md-on-surface-variant);margin-top:8px;font-weight:400;max-width:280px;margin-left:auto;margin-right:auto}
+
+  /* ===================== PROJECTS ===================== */
+  .projects-header{margin-bottom:16px;position:sticky;top:0;z-index:50;background:var(--md-surface);padding-top:4px;padding-bottom:8px}
+  .projects-title{font-family:'Italiana',serif;font-size:26px;line-height:1;margin-bottom:12px}
+  .search-bar{width:100%;padding:12px 16px 12px 42px;border-radius:12px;border:1px solid var(--md-outline-variant);background:var(--md-surface-variant);font-family:inherit;font-size:14px;color:var(--md-on-surface);outline:none;margin-bottom:12px;transition:all .2s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center;background-size:18px}
+  .search-bar:focus{border-color:var(--md-primary);background:var(--md-on-primary);box-shadow:var(--md-elevation-1)}
+  .search-bar::placeholder{color:var(--md-outline)}
+  .projects-filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .filter-chip{padding:8px 16px;border-radius:8px;border:1px solid var(--md-outline-variant);background:var(--md-surface-variant);color:var(--md-on-surface-variant);font-family:inherit;font-size:12px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap}
+  .filter-chip.active,.filter-chip:active{background:var(--md-primary-container);color:var(--md-on-primary-container);border-color:var(--md-primary-container)}
+
+  .projects-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .project-card{
+    background:var(--md-surface-variant);border-radius:12px;padding:0;
+    box-shadow:var(--md-elevation-1);display:flex;flex-direction:column;justify-content:space-between;min-height:190px;
+    transition:box-shadow .2s,transform .15s;position:relative;overflow:hidden;border:1px solid var(--md-outline-variant)
+  }
+  .project-card:active{transform:scale(.98);box-shadow:var(--md-elevation-2)}
+  .project-card .p-img{height:100px;overflow:hidden;position:relative}
+  .project-card .p-img img{width:100%;height:100%;object-fit:cover;filter:grayscale(.3) contrast(1.1);transition:filter .4s}
+  .project-card:active .p-img img{filter:grayscale(0) contrast(1)}
+  .project-card .p-img::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(15,15,18,.9) 0%,transparent 60%)}
+  .project-card .p-body{padding:12px}
+  .project-card .badge{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--md-primary);margin-bottom:4px;font-family:'Roboto',sans-serif;display:inline-block;padding:3px 8px;background:var(--md-primary-container);border-radius:6px}
+  .project-card h4{font-family:'Italiana',serif;font-size:15px;line-height:1.1;margin-bottom:4px;font-weight:400}
+  .project-card .location{font-size:10px;color:var(--md-on-surface-variant);margin-bottom:4px;font-family:'Roboto',sans-serif;text-transform:uppercase;letter-spacing:.05em;font-weight:500}
+  .project-card .price{font-family:'Italiana',serif;font-size:14px;color:var(--md-on-surface)}
+  .project-card .btn-add{padding:5px 10px;font-size:11px;border-radius:50px}
+
+  .skeleton{background:linear-gradient(90deg,var(--md-surface-variant) 25%,rgba(212,175,55,.03) 50%,var(--md-surface-variant) 75%);background-size:200% 100%;animation:skeleton 1.2s ease-in-out infinite;border-radius:8px}
+  @keyframes skeleton{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .skeleton-card{height:190px;border-radius:12px}
+
+  /* ===================== MANIFESTO ===================== */
+  .material-card{background:var(--md-surface-variant);border-radius:16px;padding:20px;box-shadow:var(--md-elevation-1);margin-bottom:16px;border:1px solid var(--md-outline-variant);transition:box-shadow .2s}
+  .material-card:active{box-shadow:var(--md-elevation-2)}
+  .material-card h2{font-family:'Italiana',serif;font-size:22px;margin-bottom:12px;line-height:1.1;color:var(--md-on-surface)}
+  .material-card p{font-size:14px;line-height:1.7;color:var(--md-on-surface-variant);margin-bottom:10px;font-weight:400}
+  .material-card strong{font-weight:700;color:var(--md-on-surface)}
+  .material-card em{color:var(--md-primary);font-style:italic;font-weight:500}
+
+  /* ===================== CONTACT ===================== */
+  .profile-header{text-align:center;padding:24px 0;background:var(--md-surface-variant);border-radius:16px;box-shadow:var(--md-elevation-1);margin-bottom:16px;border:1px solid var(--md-outline-variant)}
+  .profile-avatar{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--md-primary),#b8960c);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:32px;box-shadow:var(--md-elevation-2);color:#000}
+  .profile-name{font-family:'Italiana',serif;font-size:22px;margin-bottom:4px;color:var(--md-on-surface)}
+  .profile-email{font-size:13px;color:var(--md-on-surface-variant);margin-bottom:4px}
+  .stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+  .stat-item{text-align:center;padding:16px;background:var(--md-surface-variant);border-radius:12px;border:1px solid var(--md-outline-variant);box-shadow:var(--md-elevation-1);transition:box-shadow .2s}
+  .stat-item:active{box-shadow:var(--md-elevation-2)}
+  .stat-num{font-family:'Italiana',serif;font-size:22px;color:var(--md-on-surface);font-weight:400}
+  .stat-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--md-on-surface-variant);margin-top:4px;font-weight:500}
+
+  .list-item{display:flex;justify-content:space-between;align-items:center;padding:16px;background:var(--md-surface-variant);border-radius:12px;margin-bottom:8px;box-shadow:var(--md-elevation-1);border:1px solid var(--md-outline-variant);font-size:14px;color:var(--md-on-surface);cursor:pointer;transition:box-shadow .2s,transform .15s}
+  .list-item:active{box-shadow:var(--md-elevation-2);transform:scale(.99)}
+  .list-item span:last-child{font-size:18px;color:var(--md-on-surface-variant)}
+  .list-item-group{background:var(--md-surface-variant);border-radius:16px;box-shadow:var(--md-elevation-1);border:1px solid var(--md-outline-variant);overflow:hidden;margin-bottom:16px}
+  .list-item-group .list-item{border-radius:0;border:none;border-bottom:1px solid var(--md-outline-variant);box-shadow:none;margin-bottom:0}
+  .list-item-group .list-item:last-child{border-bottom:none}
+
+  /* ===================== BOTTOM NAV (Material) ===================== */
+  .bottom-nav{
+    position:fixed;bottom:0;left:0;width:100%;height:80px;
+    background:var(--md-surface);display:flex;justify-content:space-around;align-items:center;
+    padding-top:4px;z-index:90;border-top:1px solid var(--md-outline-variant);
+    box-shadow:0 -2px 8px rgba(0,0,0,.3)
+  }
+  .bottom-nav.hidden{transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--md-on-surface-variant);font-size:12px;font-weight:500;letter-spacing:.02em;cursor:pointer;padding:6px 16px;border:none;background:none;font-family:inherit;position:relative;transition:color .2s;border-radius:16px}
+  .nav-item:active{background:rgba(212,175,55,.06)}
+  .nav-item.active{color:var(--md-on-primary-container)}
+  .nav-item .nav-indicator{position:absolute;top:0;width:32px;height:3px;border-radius:0 0 4px 4px;background:var(--md-primary);opacity:0;transition:opacity .2s}
+  .nav-item.active .nav-indicator{opacity:1}
+  .nav-item svg{width:24px;height:24px;transition:transform .2s}
+  .nav-item.active svg{transform:scale(1.05)}
+  .nav-badge{position:absolute;top:-2px;right:8px;width:18px;height:18px;border-radius:50%;background:var(--md-primary);color:#000;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-family:'Roboto',sans-serif;transform:scale(0);transition:transform .3s cubic-bezier(.175,.885,.32,1.275)}
+  .nav-badge.show{transform:scale(1)}
+  .nav-item-wrap{position:relative}
+
+  /* ===================== FAB ===================== */
+  .fab{position:fixed;bottom:96px;right:20px;width:56px;height:56px;border-radius:50%;background:var(--md-primary);color:var(--md-on-primary);border:none;box-shadow:0 4px 12px rgba(0,0,0,.4),0 2px 4px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:85;transition:transform .2s,box-shadow .2s;font-size:24px}
+  .fab:active{transform:scale(.92);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  .fab.hidden{transform:scale(0);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+
+  /* ===================== INQUIRY BOTTOM SHEET ===================== */
+  .inquiry-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:199;opacity:0;pointer-events:none;transition:opacity .3s cubic-bezier(.4,0,.2,1)}
+  .inquiry-overlay.active{opacity:1;pointer-events:auto}
+  .inquiry-sheet{
+    position:fixed;bottom:-110%;left:0;width:100%;max-height:85vh;
+    background:var(--md-surface);z-index:200;border-radius:28px 28px 0 0;
+    padding:20px 20px 100px;transition:bottom .4s cubic-bezier(.4,0,.2,1);overflow-y:auto;
+    box-shadow:0 -8px 32px rgba(0,0,0,.4)
+  }
+  .inquiry-sheet.active{bottom:0}
+  .sheet-handle{width:32px;height:4px;border-radius:2px;background:var(--md-outline);margin:0 auto 16px}
+  .sheet-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--md-outline-variant)}
+  .sheet-header h3{font-family:'Italiana',serif;font-size:20px;font-style:italic;color:var(--md-on-surface)}
+  .sheet-close{background:none;border:none;font-size:22px;color:var(--md-on-surface-variant);cursor:pointer;padding:4px;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .sheet-close:active{background:var(--md-ripple)}
+  .sheet-empty{text-align:center;opacity:.5;font-style:italic;margin-top:40px;font-size:14px;line-height:1.6;color:var(--md-on-surface-variant)}
+  .sheet-item{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--md-outline-variant)}
+  .sheet-item-info h4{font-family:'Italiana',serif;font-size:15px;margin-bottom:2px;color:var(--md-on-surface)}
+  .sheet-item-price{font-family:'Roboto',sans-serif;font-size:12px;color:var(--md-on-surface-variant);font-weight:500}
+  .sheet-item-remove{background:none;border:none;color:var(--md-on-surface-variant);font-size:11px;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;font-weight:500;margin-top:6px;opacity:.7;transition:opacity .2s}
+  .sheet-item-remove:active{opacity:1}
+  .sheet-footer{margin-top:16px;padding-top:16px;border-top:1px solid var(--md-outline-variant)}
+  .sheet-btn{width:100%;padding:16px;border-radius:16px;border:none;background:var(--md-primary);color:var(--md-on-primary);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .2s,transform .15s;text-transform:uppercase;letter-spacing:.04em;box-shadow:var(--md-elevation-2);margin-top:8px}
+  .sheet-btn:active{opacity:.9;transform:scale(.98)}
+
+  /* ===================== PRODUCT DETAIL BOTTOM SHEET ===================== */
+  .product-sheet{position:fixed;bottom:-110%;left:0;width:100%;max-height:90vh;background:var(--md-surface);z-index:210;border-radius:28px 28px 0 0;padding:0 0 100px;transition:bottom .45s cubic-bezier(.4,0,.2,1);overflow-y:auto;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+  .product-sheet.active{bottom:0}
+  .product-visual{width:100%;height:180px;border-radius:0 0 16px 16px;overflow:hidden;position:relative}
+  .product-visual img{width:100%;height:100%;object-fit:cover;filter:grayscale(.2) contrast(1.1)}
+  .product-visual::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,rgba(15,15,18,.95) 0%,transparent 50%)}
+  .product-badge{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--md-primary);margin:16px 20px 6px;display:inline-block;padding:4px 10px;background:var(--md-primary-container);border-radius:8px}
+  .product-sheet h2{font-family:'Italiana',serif;font-size:24px;margin-bottom:6px;color:var(--md-on-surface);padding:0 20px}
+  .product-sheet .location{font-family:'Roboto',sans-serif;font-size:11px;font-weight:500;color:var(--md-on-surface-variant);text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;padding:0 20px}
+  .product-sheet .desc{font-size:14px;line-height:1.7;color:var(--md-on-surface-variant);margin-bottom:20px;font-weight:400;padding:0 20px}
+  .product-sheet .meta{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;padding:0 20px}
+  .meta-chip{padding:6px 14px;border-radius:8px;background:var(--md-surface-variant);border:1px solid var(--md-outline-variant);font-size:12px;color:var(--md-on-surface-variant);font-weight:500}
+  .product-sheet-footer{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-top:1px solid var(--md-outline-variant)}
+  .product-sheet .price{font-family:'Italiana',serif;font-size:24px;color:var(--md-on-surface);font-weight:400}
+  .btn-large{padding:14px 32px;border-radius:50px;background:var(--md-primary);color:var(--md-on-primary);border:none;font-size:13px;font-weight:500;font-family:inherit;cursor:pointer;transition:transform .15s,box-shadow .2s;box-shadow:var(--md-elevation-1);text-transform:uppercase;letter-spacing:.04em}
+  .btn-large:active{transform:scale(.97);box-shadow:none}
+
+  /* ===================== GENERIC BOTTOM SHEET ===================== */
+  .generic-sheet{position:fixed;bottom:-110%;left:0;width:100%;max-height:85vh;background:var(--md-surface);z-index:220;border-radius:28px 28px 0 0;padding:20px 20px 100px;transition:bottom .4s cubic-bezier(.4,0,.2,1);overflow-y:auto;box-shadow:0 -8px 32px rgba(0,0,0,.3)}
+  .generic-sheet.active{bottom:0}
+  .generic-sheet h3{font-family:'Italiana',serif;font-size:20px;margin-bottom:16px;font-style:italic;color:var(--md-on-surface)}
+  .generic-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:215;opacity:0;pointer-events:none;transition:opacity .25s}
+  .generic-overlay.active{opacity:1;pointer-events:auto}
+
+  .faq-item{padding:16px 0;border-bottom:1px solid var(--md-outline-variant);cursor:pointer}
+  .faq-item h4{font-size:15px;font-weight:500;margin-bottom:4px;color:var(--md-on-surface);display:flex;justify-content:space-between;align-items:center}
+  .faq-item p{font-size:13px;color:var(--md-on-surface-variant);line-height:1.6;max-height:0;overflow:hidden;transition:max-height .3s ease,padding .3s}
+  .faq-item.open p{max-height:200px;padding-top:6px}
+  .faq-chevron{transition:transform .3s;color:var(--md-on-surface-variant)}
+  .faq-item.open .faq-chevron{transform:rotate(180deg)}
+
+  /* ===================== SNACKBAR ===================== */
+  #snackbar{position:fixed;bottom:-80px;left:50%;transform:translateX(-50%);background:#1c1c20;color:#e0e0e0;padding:14px 20px;border-radius:8px;font-size:13px;z-index:9998;transition:bottom .4s cubic-bezier(.4,0,.2,1);box-shadow:var(--md-elevation-3);white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:12px;font-weight:500;pointer-events:auto}
+  #snackbar.show{bottom:24px}
+  #snackbar-action{background:none;border:none;color:var(--md-primary);font-size:13px;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;padding:0}
+
+  /* ===================== SUCCESS OVERLAY ===================== */
+  #success-overlay{position:fixed;inset:0;background:rgba(15,15,18,.96);z-index:5000;display:flex;flex-direction:column;justify-content:center;align-items:center;opacity:0;pointer-events:none;transition:opacity .4s}
+  #success-overlay.active{opacity:1;pointer-events:auto}
+  .success-icon{width:72px;height:72px;border-radius:50%;background:var(--md-primary);display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:20px;box-shadow:var(--md-elevation-2);color:#000;animation:successPop .5s cubic-bezier(.175,.885,.32,1.275)}
+  @keyframes successPop{from{transform:scale(0)}to{transform:scale(1)}}
+  .success-title{font-family:'Italiana',serif;font-size:24px;margin-bottom:8px;color:var(--md-on-surface)}
+  .success-text{font-size:14px;color:var(--md-on-surface-variant);margin-bottom:28px;text-align:center;max-width:280px;line-height:1.6;font-weight:400}
+  .success-btn{padding:14px 36px;border-radius:16px;background:var(--md-primary);color:var(--md-on-primary);border:none;font-size:14px;font-weight:700;cursor:pointer;box-shadow:var(--md-elevation-2);transition:transform .15s}
+  .success-btn:active{transform:scale(.97)}
+
+  /* ===================== PULL TO REFRESH ===================== */
+  .ptr-indicator{position:absolute;top:-44px;left:50%;transform:translateX(-50%);width:36px;height:36px;border-radius:50%;background:var(--md-surface-variant);display:flex;align-items:center;justify-content:center;box-shadow:var(--md-elevation-2);opacity:0;transition:opacity .2s;z-index:60;border:1px solid var(--md-outline-variant)}
+  .ptr-indicator.visible{opacity:1}
+  .ptr-indicator svg{transition:transform .2s}
+  .ptr-indicator.rotated svg{transform:rotate(180deg)}
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash">
+  <div class="splash-brand">LE FAÎTE</div>
+  <div class="splash-sub">Material Edition · by Bansheebbyy</div>
+  <div class="splash-track"><div class="splash-bar"></div></div>
+</div>
+
+<!-- Status Bar (Android style) -->
+<div class="status-bar" id="status-bar">
+  <div class="status-left">
+    <span id="clock">9:41</span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" fill="var(--md-on-surface)" stroke="none"/></svg>
+  </div>
+  <div class="status-right">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 18h2v-8H1v8zm4 0h2V8H5v10zm4 0h2V4H9v14zm4 0h2v-5h-2v5zm4 0h2v-9h-2v9z" fill="var(--md-on-surface)" stroke="none"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2" stroke="var(--md-on-surface)"/><path d="M6 10h.01M6 14h.01" stroke="var(--md-on-surface)" stroke-linecap="round"/></svg>
+    <span style="font-size:12px;font-weight:700">42</span>
+  </div>
+</div>
+
+<!-- Top App Bar -->
+<div class="top-bar" id="top-bar">
+  <div class="top-bar-title" id="top-title">LE FAÎTE</div>
+  <button class="top-bar-action" onclick="openInquiry()" aria-label="Inquiry">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+  </button>
+</div>
+
+<!-- Main Content -->
+<div class="app-shell" id="app-shell">
+
+  <!-- PAGE: HOME -->
+  <div class="page active" id="page-home">
+    <div class="home-hero">
+      <div class="home-headline">Архитектурная режиссура</div>
+      <h1 class="home-title">CINEMATIC<br><em>ARCHITECTURE</em></h1>
+      <p class="home-desc">Мы не строим здания. Мы возводим декорации для вашей жизни. Бетон — это холст. Свет — это кисть.</p>
+    </div>
+    <div id="featured-card"></div>
+    <div class="home-bottom">
+      <div class="label">Signature</div>
+      <h2>Twin<br><em>Monolith</em></h2>
+      <p>Две башни, соединённые мостом на высоте 150 метров. Фасады из обсидианового стекла.</p>
+    </div>
+  </div>
+
+  <!-- PAGE: PROJECTS -->
+  <div class="page" id="page-projects">
+    <div class="projects-header">
+      <h2 class="projects-title">Проекты</h2>
+      <input type="text" class="search-bar" id="search-input" placeholder="Поиск по проектам..." oninput="handleSearch(this.value)">
+      <div class="projects-filters">
+        <button class="filter-chip active" onclick="filterProjects('all',this)">Все</button>
+        <button class="filter-chip" onclick="filterProjects('paris',this)">Paris</button>
+        <button class="filter-chip" onclick="filterProjects('dubai',this)">Dubai</button>
+        <button class="filter-chip" onclick="filterProjects('monaco',this)">Monaco</button>
+      </div>
+    </div>
+    <div class="ptr-indicator" id="ptr">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--md-on-surface)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>
+    </div>
+    <div class="projects-grid" id="projects-grid">
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+      <div class="skeleton skeleton-card"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: MANIFESTO -->
+  <div class="page" id="page-manifesto">
+    <div class="material-card">
+      <h2>Манифест</h2>
+      <p>Мы верим, что <strong>архитектура — это язык</strong>. Каждое здание несёт в себе географию, климат и руки тех, кто его выдумал и воплотил.</p>
+      <p>В LE FAÎTE мы отказались от стандартизированных бюро ради <em>cinematic architecture</em> — возможности прожить фильм, не покидая собственной гостиной.</p>
+    </div>
+    <div class="material-card">
+      <h2>Философия</h2>
+      <p>Три принципа: <strong>Form</strong> — форма должна вызывать эмоцию. <strong>Light</strong> — свет определяет пространство. <strong>Material</strong> — материал имеет память.</p>
+    </div>
+  </div>
+
+  <!-- PAGE: CONTACT -->
+  <div class="page" id="page-contact">
+    <div class="profile-header">
+      <div class="profile-avatar">🏛</div>
+      <div class="profile-name">LE FAÎTE</div>
+      <div class="profile-email">vision@lefaite.com</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-item"><div class="stat-num">3</div><div class="stat-label">Офиса</div></div>
+      <div class="stat-item"><div class="stat-num">12</div><div class="stat-label">Проектов</div></div>
+      <div class="stat-item"><div class="stat-num">24</div><div class="stat-label">Награды</div></div>
+    </div>
+    <div class="list-item-group">
+      <div class="list-item" onclick="showSnackbar('Отправьте CV на careers@lefaite.com')"><span>Careers</span><span>›</span></div>
+      <div class="list-item" onclick="openGenericSheet('faq')"><span>FAQ</span><span>›</span></div>
+      <div class="list-item" onclick="showSnackbar('Отправьте запрос на press@lefaite.com')"><span>Press</span><span>›</span></div>
+      <div class="list-item" onclick="showSnackbar('Settings в разработке')"><span>Settings</span><span>›</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Nav (Material) -->
+<div class="bottom-nav" id="bottom-nav">
+  <button class="nav-item active" data-page="home" onclick="goTo('home')">
+    <span class="nav-indicator"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="nav-item" data-page="projects" onclick="goTo('projects')">
+    <span class="nav-indicator"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Projects</span>
+  </button>
+  <button class="nav-item" data-page="manifesto" onclick="goTo('manifesto')">
+    <span class="nav-indicator"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <span>Manifesto</span>
+  </button>
+  <div class="nav-item-wrap">
+    <button class="nav-item" data-page="contact" onclick="goTo('contact')">
+      <span class="nav-indicator"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+      <span>Contact</span>
+      <div class="nav-badge" id="inquiry-badge">0</div>
+    </button>
+  </div>
+</div>
+
+<!-- FAB for Inquiry -->
+<button class="fab" id="fab" onclick="openInquiry()">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+</button>
+
+<!-- INQUIRY OVERLAY & SHEET -->
+<div class="inquiry-overlay" id="inquiry-overlay" onclick="closeInquiry()"></div>
+<div class="inquiry-sheet" id="inquiry-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <h3>Ваш выбор</h3>
+    <button class="sheet-close" onclick="closeInquiry()">✕</button>
+  </div>
+  <div id="inquiry-items"><p class="sheet-empty">Список пуст.<br>Выберите проект для запроса досье.</p></div>
+  <div class="sheet-footer">
+    <button class="sheet-btn" onclick="submitInquiry()">Запросить досье</button>
+  </div>
+</div>
+
+<!-- PRODUCT DETAIL SHEET -->
+<div class="inquiry-overlay" id="product-overlay" onclick="closeProductSheet()"></div>
+<div class="product-sheet" id="product-sheet">
+  <div id="product-sheet-content"></div>
+</div>
+
+<!-- GENERIC SHEETS -->
+<div class="generic-overlay" id="generic-overlay" onclick="closeGenericSheet()"></div>
+<div class="generic-sheet" id="generic-sheet">
+  <div class="sheet-handle"></div>
+  <div id="generic-sheet-content"></div>
+</div>
+
+<!-- Success Overlay -->
+<div id="success-overlay" onclick="closeSuccess()">
+  <div class="success-icon">✓</div>
+  <div class="success-title">Запрос отправлен!</div>
+  <div class="success-text">LE FAÎTE свяжутся с вами в течение 24 часов.</div>
+  <button class="success-btn" onclick="closeSuccess()">Отлично</button>
+</div>
+
+<!-- Snackbar -->
+<div id="snackbar"><span id="snackbar-text">Проект добавлен</span><button id="snackbar-action" onclick="openInquiry();hideSnackbar();" style="display:none">Inquiry</button></div>
+
+<script>
+let products=[],inquiryItems=[],currentFilter='all',searchQuery='';
+
+// Clock
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=now.getHours()+':'+String(now.getMinutes()).padStart(2,'0');
+}
+updateClock();setInterval(updateClock,60000);
+
+// Splash
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('splash').classList.add('done');
+  },1300);
+});
+
+// Haptic
+function haptic(ms=15){
+  if(navigator.vibrate) navigator.vibrate(ms);
+}
+
+// Load projects
+fetch('projects.json')
+  .then(r=>r.json())
+  .then(data=>{products=data;setTimeout(()=>{initFeatured();initProjects();},400);})
+  .catch(()=>{
+    products=[
+      {id:1,name:'Twin Monolith',location:'dubai',price_range:'€15M – €25M',description:'Две башни, соединённые мостом на высоте 150 метров.',image:'https://images.unsplash.com/photo-1486325212027-8081e485255e?q=80&w=600&auto=format&fit=crop',badge:'Signature',specs:'150m · 45 floors · 2027'},
+      {id:2,name:'The Void Mansion',location:'monaco',price_range:'€8M – €12M',description:'Вилла, высеченная в скалах на Лазурном берегу.',image:'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?q=80&w=600&auto=format&fit=crop',badge:'',specs:'1,200m² · 8 suites · 2026'},
+      {id:3,name:'Aether Pavilion',location:'paris',price_range:'€22M – €30M',description:'Культурный центр на пересечении исторического Маре.',image:'https://images.unsplash.com/photo-1487958449943-2429e8be8625?q=80&w=600&auto=format&fit=crop',badge:'New',specs:'12,000m² · 2028'},
+      {id:4,name:'Obsidian Yacht Club',location:'dubai',price_range:'€40M – €55M',description:'Приватный яхт-клуб на искусственном архипелаге.',image:'https://images.unsplash.com/photo-1545558014-8692077e9b5c?q=80&w=600&auto=format&fit=crop',badge:'',specs:'6 villas · 120m marina · 2029'},
+      {id:5,name:'Lumière Résidence',location:'paris',price_range:'€4M – €7M',description:'Бутик-комплекс из 12 апартаментов.',image:'https://images.unsplash.com/photo-1511818966892-d7d671e672a2?q=80&w=600&auto=format&fit=crop',badge:'',specs:'12 units · 180–340m² · 2026'},
+      {id:6,name:'Noir Tower',location:'monaco',price_range:'€18M – €28M',description:'Жилой небоскрёб с вертикальным садом.',image:'https://images.unsplash.com/photo-1449157291145-7efd050a4d0e?q=80&w=600&auto=format&fit=crop',badge:'Signature',specs:'38 floors · 38 residences · 2027'}
+    ];
+    setTimeout(()=>{initFeatured();initProjects();},400);
+  });
+
+// Inquiry localStorage
+function saveInquiry(){
+  try{localStorage.setItem('lefaite_inquiry_android',JSON.stringify(inquiryItems));}catch(e){}
+}
+function loadInquiry(){
+  try{
+    const raw=localStorage.getItem('lefaite_inquiry_android');
+    if(raw) inquiryItems=JSON.parse(raw);
+  }catch(e){}
+  renderInquiry(false);
+  updateBadge();
+}
+loadInquiry();
+
+function initFeatured(){
+  const p=products.find(x=>x.id===1)||products[0];
+  document.getElementById('featured-card').innerHTML=`
+    <div class="featured-card" onclick="openProductSheetById(${p.id})">
+      <div class="product-badge">${p.badge||'Signature'}</div>
+      <h3>${p.name}</h3>
+      <p>${p.description}</p>
+      <div class="product-footer">
+        <span class="product-price">${p.price_range}</span>
+        <button class="btn-filled" onclick="event.stopPropagation();addToInquiryById(${p.id},true)">В inquiry</button>
+      </div>
+    </div>`;
+}
+
+function initProjects(){
+  const grid=document.getElementById('projects-grid');
+  const filtered=getFilteredProducts();
+  if(filtered.length===0){
+    grid.innerHTML='<p style="grid-column:1/-1;text-align:center;padding:40px 0;opacity:.6;font-style:italic;font-size:14px;color:var(--md-on-surface-variant)">Ничего не найдено</p>';
+    return;
+  }
+  grid.innerHTML=filtered.map(p=>`
+    <div class="project-card" data-location="${p.location}" onclick="openProductSheetById(${p.id})">
+      <div class="p-img"><img src="${p.image}" alt="${p.name}" loading="lazy"></div>
+      <div class="p-body">
+        <div class="badge">${p.badge||p.location.toUpperCase()}</div>
+        <h4>${p.name}</h4>
+        <div class="location">${p.location.toUpperCase()}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+          <span class="price">${p.price_range}</span>
+          <button class="btn-filled btn-add" onclick="event.stopPropagation();addToInquiryById(${p.id},true)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function getFilteredProducts(){
+  let list=products;
+  if(currentFilter!=='all') list=list.filter(p=>p.location===currentFilter);
+  if(searchQuery.trim()){
+    const q=searchQuery.toLowerCase();
+    list=list.filter(p=>p.name.toLowerCase().includes(q)||p.description.toLowerCase().includes(q)||p.location.toLowerCase().includes(q));
+  }
+  return list;
+}
+
+function filterProjects(cat,btn){
+  haptic(12);
+  currentFilter=cat;
+  if(btn){
+    document.querySelectorAll('.filter-chip').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  initProjects();
+}
+
+function handleSearch(val){
+  searchQuery=val;
+  initProjects();
+}
+
+// Pull to refresh
+const shell=document.getElementById('app-shell');
+let ptrStartY=0,ptrPulling=false;
+shell.addEventListener('touchstart',e=>{
+  if(shell.scrollTop<=0) {ptrStartY=e.touches[0].clientY;ptrPulling=true;}
+},{passive:true});
+shell.addEventListener('touchmove',e=>{
+  if(!ptrPulling||shell.scrollTop>0) return;
+  const diff=e.touches[0].clientY-ptrStartY;
+  if(diff>60 && diff<180){
+    document.getElementById('ptr').classList.add('visible');
+    document.getElementById('ptr').classList.toggle('rotated',diff>120);
+  }
+},{passive:true});
+shell.addEventListener('touchend',e=>{
+  if(!ptrPulling) return;
+  const diff=e.changedTouches[0].clientY-ptrStartY;
+  document.getElementById('ptr').classList.remove('visible');
+  if(diff>120 && shell.scrollTop<=0){
+    haptic(30);
+    showSnackbar('Обновлено');
+    initProjects();
+  }
+  ptrPulling=false;
+},{passive:true});
+
+// Top bar scroll shadow
+function updateTopBar(){
+  document.getElementById('top-bar').classList.toggle('scrolled',shell.scrollTop>4);
+}
+shell.addEventListener('scroll',updateTopBar);
+
+// Product Detail Sheet
+let currentSheetProduct=null;
+function openProductSheetById(id){
+  const p=products.find(x=>x.id===id);
+  if(!p) return;
+  currentSheetProduct=p;
+  haptic(15);
+  document.getElementById('product-sheet-content').innerHTML=`
+    <div class="product-visual"><img src="${p.image}" alt="${p.name}"></div>
+    <div class="product-badge">${p.badge||p.location.toUpperCase()}</div>
+    <h2>${p.name}</h2>
+    <div class="location">${p.location.toUpperCase()} · ${p.specs||''}</div>
+    <p class="desc">${p.description}</p>
+    <div class="meta">
+      <div class="meta-chip">${p.location.toUpperCase()}</div>
+      <div class="meta-chip">${p.price_range}</div>
+      <div class="meta-chip">${p.badge||'Project'}</div>
+    </div>
+    <div class="product-sheet-footer">
+      <span class="price">${p.price_range}</span>
+      <button class="btn-large" onclick="addToInquiryById(${p.id},true);closeProductSheet();">В inquiry</button>
+    </div>`;
+  document.getElementById('product-overlay').classList.add('active');
+  document.getElementById('product-sheet').classList.add('active');
+}
+function closeProductSheet(){
+  document.getElementById('product-overlay').classList.remove('active');
+  document.getElementById('product-sheet').classList.remove('active');
+}
+
+// Inquiry
+function addToInquiryById(id,withHaptic=false){
+  const p=products.find(x=>x.id===id);
+  if(!p) return;
+  if(inquiryItems.find(i=>i.id===id)) return;
+  inquiryItems.push({...p,added_at:new Date().toISOString()});
+  saveInquiry();
+  renderInquiry(false);
+  updateBadge();
+  showSnackbar(`«${p.name}» добавлен`);
+  if(withHaptic) haptic(20);
+}
+function removeFromInquiry(idx){
+  haptic(15);
+  inquiryItems.splice(idx,1);
+  saveInquiry();
+  renderInquiry(false);
+  updateBadge();
+}
+function renderInquiry(updateBadgeOnly=true){
+  const container=document.getElementById('inquiry-items');
+  if(inquiryItems.length===0){
+    container.innerHTML='<p class="sheet-empty">Список пуст.<br>Выберите проект для запроса досье.</p>';
+    return;
+  }
+  container.innerHTML=inquiryItems.map((item,idx)=>`
+    <div class="sheet-item">
+      <div class="sheet-item-info">
+        <h4>${item.name}</h4>
+        <span class="sheet-item-price">${item.price_range}</span>
+        <button class="sheet-item-remove" onclick="removeFromInquiry(${idx})">Удалить</button>
+      </div>
+    </div>
+  `).join('');
+}
+function updateBadge(){
+  const count=inquiryItems.length;
+  const badge=document.getElementById('inquiry-badge');
+  badge.textContent=count;
+  badge.classList.toggle('show',count>0);
+  const fab=document.getElementById('fab');
+  fab.classList.toggle('hidden',count===0);
+}
+function openInquiry(){
+  haptic(15);
+  renderInquiry(false);
+  document.getElementById('inquiry-overlay').classList.add('active');
+  document.getElementById('inquiry-sheet').classList.add('active');
+  document.getElementById('bottom-nav').classList.add('hidden');
+  document.getElementById('fab').classList.add('hidden');
+}
+function closeInquiry(){
+  document.getElementById('inquiry-overlay').classList.remove('active');
+  document.getElementById('inquiry-sheet').classList.remove('active');
+  document.getElementById('bottom-nav').classList.remove('hidden');
+  updateBadge();
+}
+function submitInquiry(){
+  if(inquiryItems.length===0){showSnackbar('Список пуст');return;}
+  haptic(40);
+  inquiryItems=[];saveInquiry();updateBadge();
+  closeInquiry();
+  document.getElementById('success-overlay').classList.add('active');
+}
+function closeSuccess(){
+  document.getElementById('success-overlay').classList.remove('active');
+}
+
+// Generic Sheets
+function openGenericSheet(type){
+  haptic(15);
+  const overlay=document.getElementById('generic-overlay');
+  const sheet=document.getElementById('generic-sheet');
+  const content=document.getElementById('generic-sheet-content');
+  let html='';
+  if(type==='faq'){
+    html=`<h3>FAQ</h3>
+      <div class="faq-item" onclick="this.classList.toggle('open')"><h4>Как начать проект? <span class="faq-chevron">▼</span></h4><p>Заполните форму inquiry или свяжитесь напрямую. Мы организуем первую встречу.</p></div>
+      <div class="faq-item" onclick="this.classList.toggle('open')"><h4>Сроки реализации? <span class="faq-chevron">▼</span></h4><p>От концепции до сдачи — 3–5 лет.</p></div>
+      <div class="faq-item" onclick="this.classList.toggle('open')"><h4>Работаете ли за пределами трёх городов? <span class="faq-chevron">▼</span></h4><p>Да, по запросу для особых проектов.</p></div>`;
+  }
+  content.innerHTML=html;
+  overlay.classList.add('active');
+  sheet.classList.add('active');
+  document.getElementById('bottom-nav').classList.add('hidden');
+  document.getElementById('fab').classList.add('hidden');
+}
+function closeGenericSheet(){
+  document.getElementById('generic-overlay').classList.remove('active');
+  document.getElementById('generic-sheet').classList.remove('active');
+  document.getElementById('bottom-nav').classList.remove('hidden');
+  updateBadge();
+}
+
+// Navigation
+let currentPage='home';
+function goTo(page){
+  if(page===currentPage) return;
+  haptic(12);
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const next=document.getElementById('page-'+page);
+  next.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+  currentPage=page;
+  document.getElementById('app-shell').scrollTop=0;
+  const titles={home:'LE FAÎTE',projects:'Проекты',manifesto:'Манифест',contact:'Контакты'};
+  document.getElementById('top-title').textContent=titles[page]||'LE FAÎTE';
+  setTimeout(()=>updateTopBar(),50);
+}
+
+// Snackbar
+let snackTimer;
+function showSnackbar(msg,action=false,dur=2500){
+  const bar=document.getElementById('snackbar');
+  const text=document.getElementById('snackbar-text');
+  const btn=document.getElementById('snackbar-action');
+  text.textContent=msg;
+  btn.style.display=action?'inline-block':'none';
+  bar.classList.add('show');
+  clearTimeout(snackTimer);
+  snackTimer=setTimeout(()=>hideSnackbar(),dur);
+}
+function hideSnackbar(){
+  document.getElementById('snackbar').classList.remove('show');
+}
+</script>
+</body>
+</html>

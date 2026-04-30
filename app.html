@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#030303">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>LE FAÎTE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@200;300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ====== TOKENS ====== */
+:root {
+  --void: #030303;
+  --void-raised: #0a0a0a;
+  --void-elevated: #111111;
+  --gold: #d4af37;
+  --gold-muted: rgba(212,175,55,0.15);
+  --ivory: #e0e0e0;
+  --ivory-secondary: #888888;
+  --ivory-tertiary: #555555;
+  --hairline: rgba(255,255,255,0.06);
+  --hairline-strong: rgba(255,255,255,0.12);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--void); color: var(--ivory); font-family: 'Manrope', -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+
+/* ====== SPLASH ====== */
+#splash { position: fixed; inset: 0; background: var(--void); z-index: 99999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.6s cubic-bezier(0.4,0,0.2,1), visibility 0.6s; }
+#splash.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-mark { font-family: 'Italiana', serif; font-size: 2.2rem; letter-spacing: 0.25em; color: var(--gold); transform: translateY(12px); opacity: 0; animation: splashUp 0.8s cubic-bezier(0.22,1,0.36,1) 0.2s forwards; }
+.splash-line { width: 48px; height: 1px; background: var(--gold); margin-top: 20px; transform: scaleX(0); animation: splashScale 0.6s cubic-bezier(0.22,1,0.36,1) 0.6s forwards; }
+@keyframes splashUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes splashScale { to { transform: scaleX(1); } }
+
+/* ====== STATUS BAR ====== */
+.status-bar { position: fixed; top: 0; left: 0; right: 0; height: calc(20px + var(--safe-top)); padding-top: var(--safe-top); display: flex; justify-content: space-between; align-items: center; padding-left: 24px; padding-right: 24px; z-index: 500; pointer-events: none; font-size: 14px; font-weight: 500; letter-spacing: -0.01em; background: rgba(3,3,3,0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.status-bar .time { font-variant-numeric: tabular-nums; }
+.status-bar .icons { display: flex; gap: 4px; align-items: center; font-family: 'Space Mono', monospace; font-size: 11px; color: var(--ivory-secondary); letter-spacing: 0.05em; }
+
+/* ====== ROOT SHELL ====== */
+#root { position: fixed; top: calc(20px + var(--safe-top)); left: 0; right: 0; bottom: calc(56px + var(--safe-bottom)); overflow: hidden; }
+
+/* ====== PAGES ====== */
+.page {
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+  display: none; opacity: 0; transform: translate3d(100%,0,0);
+  transition: transform 0.35s cubic-bezier(0.32,0.72,0,1), opacity 0.25s;
+  padding-bottom: 24px;
+  overscroll-behavior-y: contain;
+}
+.page.active { display: block; opacity: 1; transform: translate3d(0,0,0); }
+.page.slide-out-left { transform: translate3d(-30%,0,0); opacity: 0.6; }
+.page.slide-out-right { transform: translate3d(30%,0,0); opacity: 0.6; }
+
+/* hide scrollbar but keep scroll */
+.page::-webkit-scrollbar { display: none; }
+
+/* lock body scroll when sheet/modal open */
+body.sheet-open { overflow: hidden !important; }
+body.sheet-open #root { overflow: hidden; }
+
+/* ====== NAVIGATION BAR (Large Title style) ====== */
+.nav-header {
+  position: sticky; top: 0; z-index: 40; background: rgba(3,3,3,0.85); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+  padding: 8px 20px 12px; border-bottom: 1px solid transparent; transition: border-color 0.3s, padding 0.3s;
+}
+.nav-header.compact { padding-top: 4px; padding-bottom: 8px; border-bottom-color: var(--hairline); }
+.nav-header .nav-title {
+  font-family: 'Italiana', serif; font-size: 1.6rem; letter-spacing: 0.08em; font-weight: 400; color: var(--ivory); line-height: 1;
+  opacity: 0; transform: translateY(8px); transition: opacity 0.3s, transform 0.3s;
+}
+.nav-header.compact .nav-title { opacity: 1; transform: translateY(0); }
+.nav-header .nav-large {
+  font-family: 'Italiana', serif; font-size: 2.4rem; font-weight: 400; letter-spacing: -0.02em; line-height: 1.05; color: var(--ivory); padding-top: 4px;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.nav-header.compact .nav-large { opacity: 0; transform: translateY(-12px); height: 0; overflow: hidden; padding: 0; }
+.nav-header .nav-meta {
+  font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); margin-top: 6px; opacity: 0.8;
+}
+
+/* ====== SECTIONS ====== */
+.section { padding: 0 20px; }
+.section-bleed { padding: 0; }
+
+/* ====== HOME ====== */
+.hero-full {
+  position: relative; width: 100%; height: 78vh; min-height: 520px; overflow: hidden;
+}
+.hero-full img {
+  width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.3) contrast(1.05) brightness(0.65);
+  transform: scale(1.02); transition: transform 8s cubic-bezier(0.25,0.46,0.45,0.94);
+}
+.hero-full.active img { transform: scale(1); }
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, rgba(3,3,3,0.2) 0%, rgba(3,3,3,0.5) 50%, rgba(3,3,3,0.92) 100%);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 0 24px 32px;
+}
+.hero-label {
+  font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+}
+.hero-title {
+  font-family: 'Italiana', serif; font-size: clamp(2.2rem, 8vw, 3.6rem); line-height: 0.95; font-weight: 400; color: #fff;
+}
+.hero-title em { font-style: italic; color: var(--ivory-secondary); }
+.hero-cta {
+  margin-top: 20px; display: inline-flex; align-items: center; gap: 10px;
+  font-family: 'Space Mono', monospace; font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ivory);
+  text-decoration: none; border-bottom: 1px solid var(--hairline-strong); padding-bottom: 4px; transition: border-color 0.3s, color 0.3s;
+}
+.hero-cta:active { color: var(--gold); border-bottom-color: var(--gold); }
+
+/* Horizontal Featured Carousel */
+.carousel-wrap { position: relative; margin-top: 32px; }
+.carousel-header {
+  display: flex; justify-content: space-between; align-items: baseline; padding: 0 20px 12px;
+}
+.carousel-header h3 { font-family: 'Italiana', serif; font-size: 1.3rem; font-weight: 400; letter-spacing: 0.02em; }
+.carousel-header a { font-family: 'Space Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ivory-secondary); text-decoration: none; }
+.carousel-header a:active { color: var(--gold); }
+
+.carousel {
+  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; padding: 0 20px 24px;
+}
+.carousel::-webkit-scrollbar { display: none; }
+.carousel-card {
+  flex: 0 0 78vw; max-width: 320px; height: 48vh; min-height: 360px; position: relative; overflow: hidden; scroll-snap-align: start;
+  border-radius: 4px; cursor: pointer; transition: transform 0.25s cubic-bezier(0.25,1,0.5,1);
+}
+.carousel-card:active { transform: scale(0.97); }
+.carousel-card img {
+  width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.25) contrast(1.05); transition: filter 0.4s;
+}
+.carousel-card:active img { filter: grayscale(0) contrast(1); }
+.carousel-card .c-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(3,3,3,0.85) 0%, rgba(3,3,3,0.1) 50%, transparent 100%);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
+}
+.carousel-card .c-label {
+  font-family: 'Space Mono', monospace; font-size: 0.55rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px;
+}
+.carousel-card .c-title {
+  font-family: 'Italiana', serif; font-size: 1.5rem; line-height: 1.05; font-weight: 400; color: #fff;
+}
+.carousel-card .c-price {
+  font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.05em; color: var(--ivory-secondary); margin-top: 6px;
+}
+
+/* Manifesto teaser */
+.teaser {
+  padding: 48px 24px; text-align: left;
+}
+.teaser p {
+  font-family: 'Italiana', serif; font-size: clamp(1.3rem, 5vw, 1.8rem); line-height: 1.35; color: var(--ivory); letter-spacing: -0.01em;
+}
+.teaser p em { color: var(--gold); font-style: italic; }
+.teaser a {
+  display: inline-block; margin-top: 20px; font-family: 'Space Mono', monospace; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold); padding-bottom: 2px;
+}
+
+/* ====== PROJECTS ====== */
+.ptr-wrap { position: relative; overflow: hidden; }
+.ptr-spinner {
+  position: absolute; top: -44px; left: 50%; transform: translateX(-50%);
+  width: 28px; height: 28px; border: 1.5px solid var(--hairline-strong); border-top-color: var(--gold); border-radius: 50%;
+  opacity: 0; transition: opacity 0.2s, top 0.2s;
+}
+.ptr-spinner.visible { opacity: 1; top: 16px; transition: top 0.3s cubic-bezier(0.22,1,0.36,1); }
+.ptr-spinner.spin { animation: ptrSpin 0.6s linear infinite; }
+@keyframes ptrSpin { to { transform: translateX(-50%) rotate(360deg); } }
+
+.search-row {
+  padding: 4px 20px 12px;
+}
+.search-field {
+  width: 100%; padding: 10px 14px 10px 36px; border-radius: 10px; border: 1px solid var(--hairline);
+  background: var(--void-raised); font-family: 'Manrope', sans-serif; font-size: 15px; font-weight: 400; color: var(--ivory); outline: none; caret-color: var(--gold);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px center; background-size: 16px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.search-field:focus { border-color: var(--hairline-strong); background: var(--void-elevated); }
+.search-field::placeholder { color: var(--ivory-tertiary); font-weight: 300; }
+
+.project-list { display: flex; flex-direction: column; }
+.project-row {
+  position: relative; width: 100%; height: 56vh; min-height: 380px; overflow: hidden; cursor: pointer;
+  border-bottom: 1px solid var(--hairline); transition: opacity 0.2s;
+}
+.project-row:first-child { border-top: 1px solid var(--hairline); }
+.project-row:active { opacity: 0.85; }
+.project-row img {
+  width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.35) contrast(1.05); transition: transform 6s ease, filter 0.4s;
+}
+.project-row:active img { transform: scale(1.03); filter: grayscale(0.15) contrast(1); }
+.project-row .p-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(3,3,3,0.88) 0%, rgba(3,3,3,0.2) 55%, transparent 100%);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 24px;
+}
+.project-row .p-num {
+  font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px;
+}
+.project-row .p-title {
+  font-family: 'Italiana', serif; font-size: clamp(1.8rem, 7vw, 2.6rem); line-height: 0.95; font-weight: 400; color: #fff;
+}
+.project-row .p-meta {
+  display: flex; gap: 16px; margin-top: 10px; font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ivory-secondary);
+}
+
+/* Empty state */
+.empty-state { text-align: center; padding: 64px 24px; opacity: 0.5; }
+.empty-state p { font-family: 'Italiana', serif; font-size: 1.1rem; font-style: italic; color: var(--ivory-secondary); }
+
+/* ====== ARCHITECTURAL ABSTRACTIONS (no photos) ====== */
+/* ====== MANIFESTO ====== */
+.manifesto-hero {
+  padding: 0 24px; min-height: 60vh; display: flex; align-items: center;
+}
+.manifesto-hero p {
+  font-family: 'Italiana', serif; font-size: clamp(1.6rem, 6vw, 2.4rem); line-height: 1.25; color: var(--ivory); text-shadow: none;
+}
+.manifesto-hero p em { color: var(--gold); font-style: italic; }
+.manifesto-block {
+  padding: 24px; margin: 8px 20px 12px; border-left: 1px solid var(--hairline-strong);
+}
+.manifesto-block h4 {
+  font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 10px;
+}
+.manifesto-block p {
+  font-size: 0.9rem; line-height: 1.7; color: var(--ivory-secondary); font-weight: 300;
+}
+.manifesto-block strong { color: var(--ivory); font-weight: 500; }
+
+/* ====== CONTACT ====== */
+.contact-hero {
+  padding: 32px 24px 24px;
+}
+.contact-hero h2 {
+  font-family: 'Italiana', serif; font-size: clamp(2rem, 8vw, 3rem); line-height: 1; font-weight: 400; margin-bottom: 8px;
+}
+.contact-hero p {
+  font-size: 0.85rem; line-height: 1.6; color: var(--ivory-secondary); font-weight: 300; max-width: 280px;
+}
+.contact-list { padding: 0 20px; }
+.contact-item {
+  display: flex; flex-direction: column; gap: 2px; padding: 18px 0; border-bottom: 1px solid var(--hairline); cursor: pointer; transition: opacity 0.2s;
+}
+.contact-item:first-child { border-top: 1px solid var(--hairline); }
+.contact-item:active { opacity: 0.6; }
+.contact-item .c-city {
+  font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold);
+}
+.contact-item .c-addr {
+  font-size: 0.9rem; color: var(--ivory); font-weight: 400; line-height: 1.5;
+}
+.contact-item .c-detail {
+  font-size: 0.8rem; color: var(--ivory-secondary); font-weight: 300; margin-top: 2px;
+}
+.contact-item-group { margin: 12px 20px 24px; border: 1px solid var(--hairline); border-radius: 4px; overflow: hidden; }
+.contact-item-group .contact-item { padding: 16px 18px; border-bottom: 1px solid var(--hairline); }
+.contact-item-group .contact-item:first-child { border-top: none; }
+.contact-item-group .contact-item:last-child { border-bottom: none; }
+.contact-item-group .contact-item .c-addr { font-size: 0.85rem; }
+
+/* ====== BOTTOM SHEET (Project) ====== */
+.sheet-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0); z-index: 400;
+  pointer-events: none; transition: background 0.35s;
+}
+.sheet-overlay.active { background: rgba(0,0,0,0.55); pointer-events: auto; }
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 410;
+  background: var(--void); border-top: 1px solid var(--hairline);
+  border-radius: 16px 16px 0 0; max-height: 88vh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  transform: translate3d(0, 110%, 0); transition: transform 0.4s cubic-bezier(0.32,0.72,0,1);
+}
+.sheet.active { transform: translate3d(0, 0, 0); }
+.sheet-handle {
+  position: sticky; top: 0; z-index: 5; background: var(--void);
+  padding: 8px 0 4px; display: flex; justify-content: center; cursor: grab;
+}
+.sheet-handle::before {
+  content: ''; width: 36px; height: 4px; border-radius: 2px; background: var(--hairline-strong);
+}
+.sheet-visual { width: 100%; height: 38vh; min-height: 280px; overflow: hidden; position: relative; }
+.sheet-visual img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.15); }
+.sheet-visual .css-arch { width: 100%; height: 100%; filter: grayscale(0.15); background-size: cover; }
+.sheet-visual::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(3,3,3,0.9) 0%, transparent 50%);
+}
+.sheet-body { padding: 20px 24px 32px; }
+.sheet-badge {
+  font-family: 'Space Mono', monospace; font-size: 0.55rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold); margin-bottom: 8px; display: inline-block; padding: 4px 10px; border: 1px solid var(--hairline); border-radius: 2px;
+}
+.sheet-body h2 {
+  font-family: 'Italiana', serif; font-size: 1.8rem; line-height: 1.05; font-weight: 400; margin-bottom: 6px;
+}
+.sheet-body .sheet-meta {
+  font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ivory-secondary); margin-bottom: 16px;
+}
+.sheet-body .sheet-desc {
+  font-size: 0.85rem; line-height: 1.7; color: var(--ivory-secondary); font-weight: 300; margin-bottom: 20px;
+}
+.sheet-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.sheet-chip {
+  font-family: 'Space Mono', monospace; font-size: 0.55rem; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 6px 12px; border: 1px solid var(--hairline); color: var(--ivory-secondary); border-radius: 2px;
+}
+.sheet-actions { display: flex; gap: 12px; }
+.sheet-actions .btn-primary {
+  flex: 1; padding: 14px 20px; border-radius: 4px; border: none; background: var(--gold); color: var(--void);
+  font-family: 'Manrope', sans-serif; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: opacity 0.2s;
+}
+.sheet-actions .btn-primary:active { opacity: 0.8; }
+.sheet-actions .btn-ghost {
+  flex: 1; padding: 14px 20px; border-radius: 4px; border: 1px solid var(--hairline-strong); background: transparent; color: var(--ivory);
+  font-family: 'Manrope', sans-serif; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: background 0.2s;
+}
+.sheet-actions .btn-ghost:active { background: var(--void-raised); }
+
+/* Inquiry mini sheet */
+.inquiry-bar {
+  position: fixed; left: 0; right: 0; bottom: calc(56px + var(--safe-bottom)); z-index: 180;
+  background: var(--void); border-top: 1px solid var(--hairline);
+  padding: 12px 20px calc(12px + var(--safe-bottom));
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  transform: translate3d(0, 100%, 0); transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+}
+.inquiry-bar.visible { transform: translate3d(0, 0, 0); }
+.inquiry-bar .inq-count {
+  font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ivory-secondary);
+}
+.inquiry-bar .inq-count b { color: var(--gold); font-weight: 400; }
+.inquiry-bar .inq-btn {
+  padding: 8px 18px; border-radius: 4px; border: 1px solid var(--gold); background: transparent; color: var(--gold);
+  font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background 0.2s, color 0.2s;
+}
+.inquiry-bar .inq-btn:active { background: var(--gold); color: var(--void); }
+
+/* ====== BOTTOM NAV ====== */
+#tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; height: calc(56px + var(--safe-bottom)); padding-bottom: var(--safe-bottom);
+  background: rgba(3,3,3,0.82); backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+  border-top: 1px solid var(--hairline); z-index: 300; display: flex; justify-content: space-around; align-items: flex-start; padding-top: 6px;
+  transition: transform 0.35s cubic-bezier(0.32,0.72,0,1);
+}
+#tabbar.hidden { transform: translate3d(0, 100%, 0); }
+.tab {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; background: none; border: none; cursor: pointer;
+  color: var(--ivory-tertiary); transition: color 0.25s; position: relative;
+}
+.tab:active { color: var(--ivory-secondary); }
+.tab.active { color: var(--gold); }
+.tab .tab-icon {
+  width: 22px; height: 22px; transition: transform 0.25s cubic-bezier(0.22,1,0.36,1);
+}
+.tab.active .tab-icon { transform: scale(1.08); }
+.tab .tab-label {
+  font-family: 'Space Mono', monospace; font-size: 0.55rem; letter-spacing: 0.06em; text-transform: uppercase;
+}
+
+/* ====== TOAST ====== */
+#toast {
+  position: fixed; top: calc(24px + var(--safe-top)); left: 50%; transform: translate3d(-50%, -60px, 0); z-index: 600;
+  background: var(--void-elevated); border: 1px solid var(--hairline); border-radius: 4px;
+  padding: 10px 18px; font-family: 'Space Mono', monospace; font-size: 0.6rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ivory-secondary);
+  opacity: 0; transition: transform 0.4s cubic-bezier(0.22,1,0.36,1), opacity 0.3s; pointer-events: none;
+}
+#toast.show { transform: translate3d(-50%, 0, 0); opacity: 1; }
+
+/* ====== SUCCESS MODAL ====== */
+#success-modal {
+  position: fixed; inset: 0; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--void); opacity: 0; pointer-events: none; transition: opacity 0.4s;
+}
+#success-modal.active { opacity: 1; pointer-events: auto; }
+#success-modal .s-mark {
+  width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--gold); display: flex; align-items: center; justify-content: center; margin-bottom: 20px;
+  font-family: 'Space Mono', monospace; font-size: 1.2rem; color: var(--gold); opacity: 0; transform: scale(0.8); transition: all 0.5s cubic-bezier(0.22,1,0.36,1) 0.15s;
+}
+#success-modal.active .s-mark { opacity: 1; transform: scale(1); }
+#success-modal h3 { font-family: 'Italiana', serif; font-size: 1.5rem; color: var(--ivory); margin-bottom: 8px; opacity: 0; transform: translateY(8px); transition: all 0.4s 0.25s; }
+#success-modal.active h3 { opacity: 1; transform: translateY(0); }
+#success-modal p { font-size: 0.85rem; color: var(--ivory-secondary); font-weight: 300; margin-bottom: 32px; opacity: 0; transition: opacity 0.4s 0.35s; }
+#success-modal.active p { opacity: 1; }
+#success-modal button {
+  padding: 12px 32px; border-radius: 4px; border: 1px solid var(--hairline-strong); background: transparent; color: var(--ivory);
+  font-family: 'Manrope', sans-serif; font-size: 0.8rem; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; cursor: pointer; transition: border-color 0.2s, color 0.2s; opacity: 0; transition: opacity 0.4s 0.45s;
+}
+#success-modal.active button { opacity: 1; }
+#success-modal button:active { border-color: var(--gold); color: var(--gold); }
+
+
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-mark">LE FAÎTE</div>
+  <div class="splash-line"></div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <span class="time" id="clock">9:41</span>
+  <div class="icons">LE FAÎTE · by Bansheebbyy</div>
+</div>
+
+<!-- ROOT -->
+<div id="root">
+
+  <!-- PAGE: HOME -->
+  <div class="page active" id="page-home" data-index="0">
+    <div class="hero-full" id="hero-img">
+      <img id="hero-art" src="images/twin.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(0.1) contrast(1.05) brightness(0.65);transform:scale(1.02);transition:transform 8s cubic-bezier(0.25,0.46,0.45,0.94)">
+      <div class="hero-overlay">
+        <div class="hero-label">Архитектурная режиссура</div>
+        <div class="hero-title">CINEMATIC<br><em>ARCHITECTURE</em></div>
+        <a href="#" class="hero-cta" onclick="goTo('projects'); return false;">Explore Projects →</a>
+      </div>
+    </div>
+    <div class="carousel-wrap">
+      <div class="carousel-header"><h3>Featured</h3><a href="#" onclick="goTo('projects'); return false;">View All</a></div>
+      <div class="carousel" id="home-carousel"></div>
+    </div>
+    <div class="teaser">
+      <p>Мы не строим здания. Мы возводим <em>декорации для вашей жизни</em>.</p>
+      <a href="#" onclick="goTo('manifesto'); return false;">Read Manifesto</a>
+    </div>
+  </div>
+
+  <!-- PAGE: PROJECTS -->
+  <div class="page" id="page-projects" data-index="1">
+    <div class="nav-header" id="nav-projects">
+      <div class="nav-title">Проекты</div>
+      <div class="nav-large">Проекты</div>
+      <div class="nav-meta">Сценарии // 01</div>
+    </div>
+    <div class="ptr-wrap">
+      <div class="ptr-spinner" id="ptr-spin"></div>
+      <div class="search-row"><input type="text" class="search-field" id="search-input" placeholder="Поиск" oninput="filterProjects(this.value)"></div>
+      <div class="project-list" id="projects-list"></div>
+    </div>
+  </div>
+
+  <!-- PAGE: MANIFESTO -->
+  <div class="page" id="page-manifesto" data-index="2">
+    <div class="nav-header" id="nav-manifesto">
+      <div class="nav-title">Манифест</div>
+      <div class="nav-large">Манифест</div>
+      <div class="nav-meta">Philosophy</div>
+    </div>
+    <div class="manifesto-hero"><p>Мы не строим здания.<br>Мы возводим <em>декорации для вашей жизни</em>.<br>Бетон — это холст.<br>Свет — это кисть.</p></div>
+    <div class="manifesto-block">
+      <h4>Form</h4>
+      <p>Форма должна <strong>вызывать эмоцию</strong>. Каждый изгиб, каждый угол — это нарочитый жест автора.</p>
+    </div>
+    <div class="manifesto-block">
+      <h4>Light</h4>
+      <p>Свет определяет пространство. Мы проектируем <strong>освещение до того</strong>, как нарисуем стены.</p>
+    </div>
+    <div class="manifesto-block">
+      <h4>Material</h4>
+      <p>Материал имеет память. Обсидиан, бетон, мрамор — они <strong>хранят историю</strong> в своей текстуре.</p>
+    </div>
+  </div>
+
+  <!-- PAGE: CONTACT -->
+  <div class="page" id="page-contact" data-index="3">
+    <div class="nav-header" id="nav-contact">
+      <div class="nav-title">Контакты</div>
+      <div class="nav-large">Контакты</div>
+      <div class="nav-meta">Paris · Dubai · Monaco</div>
+    </div>
+    <div class="contact-hero">
+      <h2>Start a<br>Project</h2>
+      <p>Мы организуем первую встречу в Париже, Дубае или Монако.</p>
+    </div>
+    <div class="contact-list">
+      <div class="contact-item" onclick="window.location.href='mailto:vision@lefaite.com'">
+        <span class="c-city">Email</span>
+        <span class="c-addr">vision@lefaite.com</span>
+      </div>
+      <div class="contact-item" onclick="window.location.href='tel:+33140506070'">
+        <span class="c-city">Phone</span>
+        <span class="c-addr">+33 1 40 50 60 70</span>
+      </div>
+    </div>
+    <div class="contact-item-group">
+      <div class="contact-item" onclick="showToast('15 Avenue Montaigne, 75008 Paris')">
+        <span class="c-city">Paris</span>
+        <span class="c-addr">15 Avenue Montaigne, 75008</span>
+        <span class="c-detail">Headquarters</span>
+      </div>
+      <div class="contact-item" onclick="showToast('DIFC, Gate Village 5, Dubai')">
+        <span class="c-city">Dubai</span>
+        <span class="c-addr">DIFC, Gate Village 5</span>
+        <span class="c-detail">Middle East</span>
+      </div>
+      <div class="contact-item" onclick="showToast('9 Rue du Portier, 98000 Monaco')">
+        <span class="c-city">Monaco</span>
+        <span class="c-addr">9 Rue du Portier, 98000</span>
+        <span class="c-detail">Europe</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- SHEET OVERLAY -->
+<div class="sheet-overlay" id="sheet-overlay" onclick="closeSheet()"></div>
+
+<!-- PROJECT SHEET -->
+<div class="sheet" id="project-sheet">
+  <div class="sheet-handle" id="sheet-handle"></div>
+  <div id="sheet-content"></div>
+</div>
+
+<!-- INQUIRY BAR -->
+<div class="inquiry-bar" id="inquiry-bar">
+  <span class="inq-count" id="inq-count"><b>0</b> проектов в inquiry</span>
+  <button class="inq-btn" onclick="submitInquiry()">Отправить</button>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div id="success-modal">
+  <div class="s-mark">✓</div>
+  <h3>Запрос отправлен</h3>
+  <p>LE FAÎTE свяжутся с вами<br>в течение 24 часов.</p>
+  <button onclick="closeSuccess()">Закрыть</button>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- TAB BAR -->
+<nav id="tabbar">
+  <button class="tab active" data-page="home" onclick="goTo('home')">
+    <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span class="tab-label">Home</span>
+  </button>
+  <button class="tab" data-page="projects" onclick="goTo('projects')">
+    <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span class="tab-label">Projects</span>
+  </button>
+  <button class="tab" data-page="manifesto" onclick="goTo('manifesto')">
+    <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <span class="tab-label">Manifesto</span>
+  </button>
+  <button class="tab" data-page="contact" onclick="goTo('contact')">
+    <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    <span class="tab-label">Contact</span>
+  </button>
+</nav>
+
+<script>
+let products = [], inquiry = [], currentPage = 'home', sheetOpen = false;
+
+// ====== CLOCK ======
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').textContent = n.getHours() + ':' + String(n.getMinutes()).padStart(2,'0');
+}
+tick(); setInterval(tick, 60000);
+
+// ====== HAPTIC ======
+function haptic(ms = 10) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+// ====== SPLASH ======
+(function(){
+  const hide = () => { const s = document.getElementById('splash'); if (s) s.classList.add('done'); };
+  if (document.readyState === 'complete' || document.readyState === 'interactive') { setTimeout(hide, 1200); }
+  else { document.addEventListener('DOMContentLoaded', () => setTimeout(hide, 1200)); }
+  setTimeout(hide, 3500); // absolute fallback
+})();
+
+// ====== DATA ======
+fetch('projects.json')
+  .then(r => r.json())
+  .then(data => { products = data; renderHome(); renderProjects(); })
+  .catch(() => {
+    products = [
+      {id:1,name:'Twin Monolith',location:'dubai',price_range:'€15M – €25M',description:'Две башни, соединённые мостом на высоте 150 метров. Фасады из обсидианового стекла отражают рассветы мегаполиса.',imageType:'twin',badge:'Signature',specs:'150m · 45 floors · 2027'},
+      {id:2,name:'The Void Mansion',location:'monaco',price_range:'€8M – €12M',description:'Вилла, высеченная в скалах на Лазурном берегу. Контраст дикой текстуры камня и идеально гладкого бетона.',imageType:'void',badge:'',specs:'1,200m² · 8 suites · 2026'},
+      {id:3,name:'Aether Pavilion',location:'paris',price_range:'€22M – €30M',description:'Культурный центр на пересечении исторического Маре и современного Ля-Дефанс. Стеклянный купол с переменной прозрачностью.',imageType:'aether',badge:'New',specs:'12,000m² · 2028'},
+      {id:4,name:'Obsidian Yacht Club',location:'dubai',price_range:'€40M – €55M',description:'Приватный яхт-клуб на искусственном архипелаге. Инфинити-бассейн на крыше, подводный ресторан, причалы для судов до 120m.',imageType:'yacht',badge:'',specs:'6 villas · 120m marina · 2029'},
+      {id:5,name:'Lumière Résidence',location:'paris',price_range:'€4M – €7M',description:'Бутик-комплекс из 12 апартаментов на Avenue Montaigne. Панорамные окна от пола до потолка.',imageType:'lumiere',badge:'',specs:'12 units · 180–340m² · 2026'},
+      {id:6,name:'Noir Tower',location:'monaco',price_range:'€18M – €28M',description:'Жилой небоскрёб с вертикальным садом на фасаде. Каждый этаж — отдельная резиденция с собственным лифтом.',imageType:'noir',badge:'Signature',specs:'38 floors · 38 residences · 2027'}
+    ];
+    renderHome(); renderProjects();
+  });
+
+function loadInquiry() { try { const r = localStorage.getItem('lefaite_inq'); if (r) inquiry = JSON.parse(r); } catch(e) {} updateInquiryBar(); }
+function saveInquiry() { try { localStorage.setItem('lefaite_inq', JSON.stringify(inquiry)); } catch(e) {} }
+loadInquiry();
+
+// ====== GENERATIVE ARCHITECTURAL ART ======
+(function(){
+  const cache = {};
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  }
+  function noise(ctx, w, h, intensity) {
+    const id = ctx.getImageData(0, 0, w, h);
+    for (let i = 0; i < id.data.length; i += 4) {
+      const n = (Math.random() - 0.5) * intensity;
+      id.data[i] = Math.max(0, Math.min(255, id.data[i] + n));
+      id.data[i+1] = Math.max(0, Math.min(255, id.data[i+1] + n));
+      id.data[i+2] = Math.max(0, Math.min(255, id.data[i+2] + n));
+      id.data[i+3] = 255;
+    }
+    ctx.putImageData(id, 0, 0);
+  }
+  function gradSky(ctx, w, h, stops) {
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    stops.forEach(s => g.addColorStop(s[0], s[1]));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+  function winRect(ctx, x, y, ww, wh, color) {
+    ctx.fillStyle = color || '#d4af37';
+    ctx.fillRect(x, y, ww, wh);
+  }
+  function tower(ctx, x, y, tw, th, floors, winColor) {
+    // body
+    ctx.fillStyle = '#0c0c0c';
+    ctx.fillRect(x, y, tw, th);
+    ctx.strokeStyle = '#1a1a1a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, tw, th);
+    // floors
+    const fh = th / floors;
+    for (let i = 0; i < floors; i++) {
+      const fy = y + i * fh;
+      ctx.strokeStyle = '#111';
+      ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x + tw, fy); ctx.stroke();
+      // random windows
+      const cols = Math.floor(tw / 18);
+      for (let j = 0; j < cols; j++) {
+        if (Math.random() > 0.45) {
+          const wx = x + 6 + j * 16;
+          const wy = fy + 4;
+          winRect(ctx, wx, wy, 8, 10, winColor || (Math.random()>0.8 ? '#d4af37' : '#2a2515'));
+        }
+      }
+    }
+  }
+
+  function genTwin(w, h) {
+    const c = makeCanvas(w, h); const ctx = c.getContext('2d');
+    gradSky(ctx, w, h, [[0,'#06080a'],[0.4,'#080808'],[1,'#030303']]);
+    tower(ctx, w*0.20, h*0.10, w*0.18, h*0.82, 42);
+    tower(ctx, w*0.58, h*0.14, w*0.18, h*0.78, 38);
+    // bridge
+    ctx.fillStyle = '#0f0f0f'; ctx.strokeStyle = '#222';
+    ctx.fillRect(w*0.38, h*0.32, w*0.22, h*0.018);
+    ctx.strokeRect(w*0.38, h*0.32, w*0.22, h*0.018);
+    // base
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, h*0.88, w, h*0.12);
+    // reflection
+    ctx.globalAlpha = 0.06;
+    ctx.fillStyle = '#d4af37'; ctx.fillRect(w*0.20, h*0.88, w*0.18, h*0.10);
+    ctx.fillRect(w*0.58, h*0.88, w*0.18, h*0.10);
+    ctx.globalAlpha = 1;
+    noise(ctx, w, h, 12);
+    return c.toDataURL();
+  }
+  function genVoid(w, h) {
+    const c = makeCanvas(w, h); const ctx = c.getContext('2d');
+    gradSky(ctx, w, h, [[0,'#050505'],[0.5,'#060606'],[1,'#030303']]);
+    // cliff
+    ctx.fillStyle = '#080808';
+    ctx.beginPath(); ctx.moveTo(0, h); ctx.lineTo(0, h*0.45); ctx.bezierCurveTo(w*0.15, h*0.35, w*0.30, h*0.55, w*0.45, h*0.42); ctx.bezierCurveTo(w*0.60, h*0.30, w*0.75, h*0.48, w, h*0.40); ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#141414'; ctx.lineWidth = 2; ctx.stroke();
+    // villa carved
+    ctx.fillStyle = '#0a0a0a'; ctx.fillRect(w*0.55, h*0.52, w*0.30, h*0.28);
+    ctx.strokeStyle = '#222'; ctx.strokeRect(w*0.55, h*0.52, w*0.30, h*0.28);
+    for (let i = 0; i < 6; i++) {
+      winRect(ctx, w*0.58 + i*22, h*0.56 + (i%3)*40, 10, 14, '#c9a84c');
+    }
+    // water hint
+    ctx.fillStyle = 'rgba(3,3,3,0.8)'; ctx.fillRect(0, h*0.85, w, h*0.15);
+    noise(ctx, w, h, 10);
+    return c.toDataURL();
+  }
+  function genAether(w, h) {
+    const c = makeCanvas(w, h); const ctx = c.getContext('2d');
+    gradSky(ctx, w, h, [[0,'#060606'],[1,'#040404']]);
+    // dome
+    ctx.strokeStyle = '#1f1f1f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(w*0.50, h*0.55, w*0.28, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(w*0.50, h*0.55, w*0.22, Math.PI, 0); ctx.stroke();
+    // inner glow
+    ctx.fillStyle = 'rgba(212,175,55,0.03)';
+    ctx.beginPath(); ctx.arc(w*0.50, h*0.55, w*0.18, Math.PI, 0); ctx.fill();
+    // support beams
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 3;
+    for (let x of [w*0.22, w*0.78]) { ctx.beginPath(); ctx.moveTo(x, h); ctx.lineTo(w*0.50, h*0.27); ctx.stroke(); }
+    // ground
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, h*0.82, w, h*0.18);
+    // warm interior spots
+    for (let i = 0; i < 20; i++) {
+      ctx.fillStyle = `rgba(212,175,55,${0.15+Math.random()*0.2})`;
+      ctx.beginPath(); ctx.arc(w*(0.35+Math.random()*0.30), h*(0.45+Math.random()*0.25), 2+Math.random()*3, 0, Math.PI*2); ctx.fill();
+    }
+    noise(ctx, w, h, 8);
+    return c.toDataURL();
+  }
+  function genYacht(w, h) {
+    const c = makeCanvas(w, h); const ctx = c.getContext('2d');
+    gradSky(ctx, w, h, [[0,'#040404'],[0.6,'#030303'],[1,'#06080a']]);
+    // water
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, h*0.62, w, h*0.38);
+    // reflections
+    for (let i = 0; i < 60; i++) {
+      ctx.fillStyle = `rgba(212,175,55,${0.05+Math.random()*0.08})`;
+      ctx.fillRect(Math.random()*w, h*0.62 + Math.random()*h*0.38, 20+Math.random()*60, 1);
+    }
+    // island silhouette
+    ctx.fillStyle = '#080808';
+    ctx.beginPath(); ctx.moveTo(0, h*0.62); ctx.bezierCurveTo(w*0.20, h*0.52, w*0.40, h*0.58, w*0.60, h*0.55); ctx.bezierCurveTo(w*0.80, h*0.50, w, h*0.58, w, h*0.62); ctx.closePath(); ctx.fill();
+    // yacht silhouettes
+    ctx.fillStyle = '#0a0a0a'; ctx.strokeStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.moveTo(w*0.15, h*0.60); ctx.lineTo(w*0.35, h*0.60); ctx.lineTo(w*0.32, h*0.56); ctx.lineTo(w*0.18, h*0.555); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(w*0.55, h*0.61); ctx.lineTo(w*0.78, h*0.61); ctx.lineTo(w*0.74, h*0.565); ctx.lineTo(w*0.58, h*0.56); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // mast lights
+    winRect(ctx, w*0.22, h*0.555, 3, 3); winRect(ctx, w*0.62, h*0.56, 3, 3);
+    noise(ctx, w, h, 10);
+    return c.toDataURL();
+  }
+  function genLumiere(w, h) {
+    const c = makeCanvas(w, h); const ctx = c.getContext('2d');
+    gradSky(ctx, w, h, [[0,'#070707'],[1,'#030303']]);
+    // facade
+    const cols = 5; const cw = w*0.70/cols;
+    for (let i = 0; i < cols; i++) {
+      const x = w*0.15 + i*cw;
+      ctx.fillStyle = '#0a0a0a'; ctx.strokeStyle = '#1a1a1a';
+      ctx.fillRect(x, h*0.20, cw-4, h*0.65); ctx.strokeRect(x, h*0.20, cw-4, h*0.65);
+      for (let f = 0; f < 7; f++) {
+        const fy = h*0.22 + f*(h*0.08);
+        ctx.strokeStyle = '#111'; ctx.beginPath(); ctx.moveTo(x, fy); ctx.lineTo(x+cw-4, fy); ctx.stroke();
+        for (let ww = 0; ww < 2; ww++) {
+          if (Math.random()>0.3) winRect(ctx, x+8+ww*18, fy+6, 10, 12, '#c4a035');
+        }
+      }
+    }
+    // balconies
+    for (let i = 0; i < 6; i++) {
+      const y = h*0.28 + i*(h*0.09);
+      ctx.fillStyle = '#111'; ctx.fillRect(w*0.12, y, w*0.76, 3);
+    }
+    noise(ctx, w, h, 10);
+    return c.toDataURL();
+  }
+  function genNoir(w, h) {
+    const c = makeCanvas(w, h); const ctx = c.getContext('2d');
+    gradSky(ctx, w, h, [[0,'#050505'],[0.5,'#030303'],[1,'#060606']]);
+    // tower
+    ctx.fillStyle = '#080808'; ctx.strokeStyle = '#181818';
+    ctx.fillRect(w*0.35, h*0.06, w*0.30, h*0.88); ctx.strokeRect(w*0.35, h*0.06, w*0.30, h*0.88);
+    // garden strips
+    for (let i = 0; i < 8; i++) {
+      const x = w*(0.38 + i*0.032);
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(x, h*0.08, w*0.022, h*0.84);
+      // random green dots
+      for (let j = 0; j < 12; j++) {
+        ctx.fillStyle = `rgba(30,${40+Math.random()*30},25,${0.3+Math.random()*0.4})`;
+        ctx.beginPath(); ctx.arc(x+Math.random()*w*0.02, h*0.12+Math.random()*h*0.80, 1+Math.random()*2, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    // windows
+    for (let i = 0; i < 38; i++) {
+      if (Math.random()>0.4) winRect(ctx, w*(0.36+Math.random()*0.26), h*(0.08+i*0.022), 6, 8);
+    }
+    // top glow
+    ctx.fillStyle = 'rgba(212,175,55,0.15)';
+    ctx.beginPath(); ctx.arc(w*0.50, h*0.04, w*0.08, 0, Math.PI*2); ctx.fill();
+    noise(ctx, w, h, 10);
+    return c.toDataURL();
+  }
+
+  window.getArt = function(type) {
+    if (cache[type]) return cache[type];
+    let url;
+    try {
+      switch(type) {
+        case 'twin': url = genTwin(600, 900); break;
+        case 'void': url = genVoid(600, 900); break;
+        case 'aether': url = genAether(600, 900); break;
+        case 'yacht': url = genYacht(600, 900); break;
+        case 'lumiere': url = genLumiere(600, 900); break;
+        case 'noir': url = genNoir(600, 900); break;
+        default: url = genTwin(600, 900);
+      }
+    } catch(e) {
+      console.error('Failed to generate art for', type, e);
+      url = ''; // fallback
+    }
+    cache[type] = url;
+    return url;
+  };
+})();
+
+function abstractHTML(imagePath) {
+  return `<img src="${imagePath}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(0.1) contrast(1.05)">`;
+}
+
+function getArchSVG(type) {
+  const svgs = {
+    twin: twinTowersSVG(),
+    void: voidMansionSVG(),
+    aether: aetherPavilionSVG(),
+    yacht: yachtClubSVG(),
+    lumiere: lumiereResidenceSVG(),
+    noir: noirTowerSVG()
+  };
+  return svgs[type] || twinTowersSVG();
+}
+
+function twinTowersSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+    <defs>
+      <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#0e1012"/>
+        <stop offset="40%" stop-color="#181818"/>
+        <stop offset="100%" stop-color="#0a0a0a"/>
+      </linearGradient>
+      <linearGradient id="tower" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#222"/>
+        <stop offset="100%" stop-color="#2a2a2a"/>
+      </linearGradient>
+      <linearGradient id="bridge" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#2a2a2a"/>
+        <stop offset="100%" stop-color="#333"/>
+      </linearGradient>
+    </defs>
+    <rect width="600" height="900" fill="url(#sky)"/>
+    <!-- Left tower -->
+    <rect x="120" y="90" width="108" height="738" fill="url(#tower)" stroke="#333" stroke-width="1"/>
+    <!-- Right tower -->
+    <rect x="348" y="126" width="108" height="702" fill="url(#tower)" stroke="#333" stroke-width="1"/>
+    <!-- Bridge -->
+    <rect x="228" y="288" width="144" height="16" fill="url(#bridge)" stroke="#333" stroke-width="1"/>
+    <!-- Base -->
+    <rect x="0" y="792" width="600" height="108" fill="#0c0c0c"/>
+    <!-- Gold accents (windows) -->
+    <g fill="#d4af37" fill-opacity="0.7">
+      <rect x="138" y="120" width="12" height="18"/>
+      <rect x="162" y="120" width="12" height="18"/>
+      <rect x="366" y="156" width="12" height="18"/>
+      <rect x="390" y="156" width="12" height="18"/>
+      <rect x="138" y="240" width="12" height="18"/>
+      <rect x="162" y="240" width="12" height="18"/>
+      <rect x="366" y="276" width="12" height="18"/>
+      <rect x="390" y="276" width="12" height="18"/>
+      <rect x="138" y="480" width="12" height="18"/>
+      <rect x="366" y="516" width="12" height="18"/>
+    </g>
+    <!-- Reflection -->
+    <rect x="120" y="792" width="108" height="90" fill="#d4af37" fill-opacity="0.06"/>
+    <rect x="348" y="792" width="108" height="90" fill="#d4af37" fill-opacity="0.06"/>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function voidMansionSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+    <defs>
+      <linearGradient id="voidsky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#050505"/>
+        <stop offset="50%" stop-color="#060606"/>
+        <stop offset="100%" stop-color="#030303"/>
+      </linearGradient>
+      <linearGradient id="cliff" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#0c0c0c"/>
+        <stop offset="100%" stop-color="#111"/>
+      </linearGradient>
+    </defs>
+    <rect width="600" height="900" fill="url(#voidsky)"/>
+    <!-- Cliff silhouette -->
+    <path d="M0,900 L0,405 Q90,315 180,495 Q270,375 360,495 Q450,420 540,540 L600,540 L600,900 Z" fill="url(#cliff)" stroke="#141414" stroke-width="2"/>
+    <!-- Carved villa -->
+    <rect x="330" y="468" width="180" height="252" fill="#111" stroke="#333" stroke-width="1"/>
+    <!-- Windows -->
+    <g fill="#c9a84c" fill-opacity="0.8">
+      <rect x="348" y="504" width="24" height="36"/>
+      <rect x="390" y="504" width="24" height="36"/>
+      <rect x="432" y="504" width="24" height="36"/>
+      <rect x="348" y="576" width="24" height="36"/>
+      <rect x="390" y="576" width="24" height="36"/>
+    </g>
+    <!-- Water -->
+    <rect x="0" y="765" width="600" height="135" fill="#050505" fill-opacity="0.8"/>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function aetherPavilionSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+    <defs>
+      <linearGradient id="aethersky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#060606"/>
+        <stop offset="100%" stop-color="#040404"/>
+      </linearGradient>
+      <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#d4af37" stop-opacity="0.15"/>
+        <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="600" height="900" fill="url(#aethersky)"/>
+    <!-- Dome arcs -->
+    <path d="M132,495 A168,168 0 0,1 468,495" fill="none" stroke="#1f1f1f" stroke-width="2"/>
+    <path d="M168,495 A132,132 0 0,1 432,495" fill="none" stroke="#1f1f1f" stroke-width="2"/>
+    <!-- Support beams -->
+    <line x1="132" y1="900" x2="300" y1="243" stroke="#1a1a1a" stroke-width="3"/>
+    <line x1="468" y1="900" x2="300" y1="243" stroke="#1a1a1a" stroke-width="3"/>
+    <!-- Ground -->
+    <rect x="0" y="738" width="600" height="162" fill="#050505"/>
+    <!-- Interior glow -->
+    <circle cx="300" cy="495" r="108" fill="url(#glow)"/>
+    <!-- Light spots -->
+    <g fill="#d4af37" fill-opacity="0.3">
+      <circle cx="240" cy="450" r="6"/>
+      <circle cx="300" cy="480" r="8"/>
+      <circle cx="360" cy="450" r="6"/>
+      <circle cx="270" cy="510" r="5"/>
+      <circle cx="330" cy="510" r="5"/>
+    </g>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function yachtClubSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+    <defs>
+      <linearGradient id="yachtsky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#040404"/>
+        <stop offset="60%" stop-color="#030303"/>
+        <stop offset="100%" stop-color="#06080a"/>
+      </linearGradient>
+      <linearGradient id="water" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#050505"/>
+        <stop offset="100%" stop-color="#080808"/>
+      </linearGradient>
+    </defs>
+    <rect width="600" height="900" fill="url(#yachtsky)"/>
+    <!-- Water -->
+    <rect x="0" y="558" width="600" height="342" fill="url(#water)"/>
+    <!-- Island silhouette -->
+    <path d="M0,558 Q120,468 240,522 Q360,495 480,540 Q540,510 600,558 L600,558 L0,558 Z" fill="#0c0c0c"/>
+    <!-- Yacht silhouettes -->
+    <path d="M90,540 L210,540 L192,504 L108,498 Z" fill="#111" stroke="#1a1a1a" stroke-width="1"/>
+    <path d="M330,549 L468,549 L444,507 L354,504 Z" fill="#111" stroke="#1a1a1a" stroke-width="1"/>
+    <!-- Mast lights -->
+    <circle cx="132" cy="498" r="3" fill="#d4af37"/>
+    <circle cx="372" cy="504" r="3" fill="#d4af37"/>
+    <!-- Water reflections -->
+    <g stroke="#d4af37" stroke-opacity="0.1" stroke-width="1">
+      <line x1="30" y1="630" x2="90" y2="630"/>
+      <line x1="180" y1="648" x2="240" y2="648"/>
+      <line x1="390" y1="666" x2="450" y2="666"/>
+      <line x1="510" y1="612" x2="570" y2="612"/>
+    </g>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function lumiereResidenceSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+    <defs>
+      <linearGradient id="lumieresky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#070707"/>
+        <stop offset="100%" stop-color="#030303"/>
+      </linearGradient>
+      <linearGradient id="facade" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#0c0c0c"/>
+        <stop offset="100%" stop-color="#111"/>
+      </linearGradient>
+    </defs>
+    <rect width="600" height="900" fill="url(#lumieresky)"/>
+    <!-- Facade columns -->
+    <g stroke="#1a1a1a" stroke-width="1">
+      <rect x="90" y="180" width="78" height="585" fill="url(#facade)"/>
+      <rect x="186" y="180" width="78" height="585" fill="url(#facade)"/>
+      <rect x="282" y="180" width="78" height="585" fill="url(#facade)"/>
+      <rect x="378" y="180" width="78" height="585" fill="url(#facade)"/>
+      <rect x="474" y="180" width="78" height="585" fill="url(#facade)"/>
+    </g>
+    <!-- Floor lines -->
+    <g stroke="#111" stroke-width="1">
+      <line x1="90" y1="216" x2="552" y2="216"/>
+      <line x1="90" y1="288" x2="552" y2="288"/>
+      <line x1="90" y1="360" x2="552" y2="360"/>
+      <line x1="90" y1="432" x2="552" y2="432"/>
+      <line x1="90" y1="504" x2="552" y2="504"/>
+      <line x1="90" y1="576" x2="552" y2="576"/>
+      <line x1="90" y1="648" x2="552" y2="648"/>
+    </g>
+    <!-- Windows -->
+    <g fill="#c4a035" fill-opacity="0.8">
+      <rect x="102" y="198" width="30" height="36"/>
+      <rect x="150" y="198" width="30" height="36"/>
+      <rect x="198" y="270" width="30" height="36"/>
+      <rect x="246" y="270" width="30" height="36"/>
+      <rect x="294" y="342" width="30" height="36"/>
+      <rect x="342" y="342" width="30" height="36"/>
+      <rect x="390" y="414" width="30" height="36"/>
+      <rect x="438" y="414" width="30" height="36"/>
+      <rect x="486" y="486" width="30" height="36"/>
+    </g>
+    <!-- Balconies -->
+    <rect x="72" y="252" width="456" height="3" fill="#111"/>
+    <rect x="72" y="324" width="456" height="3" fill="#111"/>
+    <rect x="72" y="396" width="456" height="3" fill="#111"/>
+    <rect x="72" y="468" width="456" height="3" fill="#111"/>
+    <rect x="72" y="540" width="456" height="3" fill="#111"/>
+    <rect x="72" y="612" width="456" height="3" fill="#111"/>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+function noirTowerSVG() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900">
+    <defs>
+      <linearGradient id="noirsky" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#050505"/>
+        <stop offset="50%" stop-color="#030303"/>
+        <stop offset="100%" stop-color="#060606"/>
+      </linearGradient>
+      <linearGradient id="towerfill" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#080808"/>
+        <stop offset="100%" stop-color="#0a0a0a"/>
+      </linearGradient>
+      <radialGradient id="topglow" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#d4af37" stop-opacity="0.2"/>
+        <stop offset="100%" stop-color="#d4af37" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+    <rect width="600" height="900" fill="url(#noirsky)"/>
+    <!-- Main tower -->
+    <rect x="210" y="54" width="180" height="792" fill="url(#towerfill)" stroke="#181818" stroke-width="1"/>
+    <!-- Vertical garden strips -->
+    <g fill="#0a0a0a">
+      <rect x="228" y="72" width="19" height="756"/>
+      <rect x="255" y="72" width="19" height="756"/>
+      <rect x="282" y="72" width="19" height="756"/>
+      <rect x="309" y="72" width="19" height="756"/>
+      <rect x="336" y="72" width="19" height="756"/>
+      <rect x="363" y="72" width="19" height="756"/>
+    </g>
+    <!-- Garden foliage -->
+    <g fill="rgba(30,60,25,0.4)">
+      <circle cx="237" cy="120" r="4"/>
+      <circle cx="264" cy="180" r="3"/>
+      <circle cx="291" cy="240" r="5"/>
+      <circle cx="318" cy="300" r="4"/>
+      <circle cx="345" cy="360" r="3"/>
+      <circle cx="372" cy="420" r="5"/>
+      <circle cx="237" cy="480" r="3"/>
+      <circle cx="264" cy="540" r="4"/>
+      <circle cx="291" cy="600" r="3"/>
+      <circle cx="318" cy="660" r="5"/>
+      <circle cx="345" cy="720" r="4"/>
+      <circle cx="372" cy="780" r="3"/>
+    </g>
+    <!-- Windows -->
+    <g fill="#d4af37" fill-opacity="0.7">
+      <rect x="222" y="84" width="12" height="24"/>
+      <rect x="270" y="108" width="12" height="24"/>
+      <rect x="318" y="132" width="12" height="24"/>
+      <rect x="366" y="156" width="12" height="24"/>
+      <rect x="222" y="240" width="12" height="24"/>
+      <rect x="270" y="264" width="12" height="24"/>
+      <rect x="318" y="288" width="12" height="24"/>
+      <rect x="366" y="312" width="12" height="24"/>
+      <rect x="222" y="420" width="12" height="24"/>
+      <rect x="270" y="444" width="12" height="24"/>
+      <rect x="318" y="468" width="12" height="24"/>
+      <rect x="366" y="492" width="12" height="24"/>
+    </g>
+    <!-- Top glow -->
+    <circle cx="300" cy="36" r="48" fill="url(#topglow)"/>
+  </svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+// ====== RENDER HOME ======
+function renderHome() {
+  const heroImg = document.getElementById('hero-art');
+  if (heroImg) {
+    heroImg.src = 'images/twin.jpg';
+  }
+  const c = document.getElementById('home-carousel');
+  c.innerHTML = products.slice(0,4).map(p => `
+    <div class="carousel-card" onclick="openSheet(${p.id})">
+      ${abstractHTML(p.image)}
+      <div class="c-overlay">
+        <div class="c-label">${p.badge || p.location.toUpperCase()}</div>
+        <div class="c-title">${p.name}</div>
+        <div class="c-price">${p.price_range}</div>
+      </div>
+    </div>
+  `).join('');
+  setTimeout(() => document.getElementById('hero-img').classList.add('active'), 100);
+}
+
+// ====== RENDER PROJECTS ======
+function renderProjects(filter = '') {
+  const list = document.getElementById('projects-list');
+  let items = products;
+  if (filter.trim()) {
+    const q = filter.toLowerCase();
+    items = items.filter(p => p.name.toLowerCase().includes(q) || p.location.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
+  }
+  if (!items.length) { list.innerHTML = '<div class="empty-state"><p>Ничего не найдено</p></div>'; return; }
+  list.innerHTML = items.map((p, i) => `
+    <div class="project-row" onclick="openSheet(${p.id})">
+      ${abstractHTML(p.image)}
+      <div class="p-overlay">
+        <div class="p-num">SCENE_${String(i+1).padStart(2,'0')} : ${p.badge ? p.badge.toUpperCase() : p.location.toUpperCase()}</div>
+        <div class="p-title">${p.name}</div>
+        <div class="p-meta"><span>${p.location.toUpperCase()}</span><span>${p.price_range}</span></div>
+      </div>
+    </div>
+  `).join('');
+}
+function filterProjects(q) { renderProjects(q); }
+
+// ====== NAVIGATION ======
+const pages = { home:0, projects:1, manifesto:2, contact:3 };
+function goTo(page) {
+  if (page === currentPage) return;
+  haptic(8);
+  const curEl = document.getElementById('page-' + currentPage);
+  const nextEl = document.getElementById('page-' + page);
+  const curIdx = pages[currentPage], nextIdx = pages[page];
+
+  curEl.classList.remove('active');
+  if (nextIdx > curIdx) { curEl.classList.add('slide-out-left'); nextEl.style.transform = 'translate3d(100%,0,0)'; }
+  else { curEl.classList.add('slide-out-right'); nextEl.style.transform = 'translate3d(-100%,0,0)'; }
+
+  requestAnimationFrame(() => {
+    nextEl.style.display = 'block';
+    requestAnimationFrame(() => {
+      nextEl.classList.add('active');
+      nextEl.style.transform = '';
+      setTimeout(() => {
+        curEl.classList.remove('slide-out-left', 'slide-out-right');
+        curEl.style.display = '';
+      }, 350);
+    });
+  });
+
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
+  currentPage = page;
+  const root = document.getElementById('root');
+  root.scrollTop = 0;
+  document.querySelectorAll('.page').forEach(p => p.scrollTop = 0);
+}
+
+// ====== SHEET ======
+function openSheet(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  haptic(12);
+  sheetOpen = true;
+  document.body.classList.add('sheet-open');
+  document.getElementById('tabbar').classList.add('hidden');
+  const content = document.getElementById('sheet-content');
+  content.innerHTML = `
+    <div class="sheet-visual">${abstractHTML(p.image)}</div>
+    <div class="sheet-body">
+      <span class="sheet-badge">${p.badge || p.location.toUpperCase()}</span>
+      <h2>${p.name}</h2>
+      <div class="sheet-meta">${p.location.toUpperCase()} · ${p.specs || ''}</div>
+      <p class="sheet-desc">${p.description}</p>
+      <div class="sheet-chips">
+        <span class="sheet-chip">${p.location.toUpperCase()}</span>
+        <span class="sheet-chip">${p.price_range}</span>
+        <span class="sheet-chip">${p.badge || 'PROJECT'}</span>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn-primary" onclick="addInquiry(${p.id}); closeSheet();">Request Dossier</button>
+        <button class="btn-ghost" onclick="closeSheet()">Close</button>
+      </div>
+    </div>`;
+  document.getElementById('sheet-overlay').classList.add('active');
+  document.getElementById('project-sheet').classList.add('active');
+}
+function closeSheet() {
+  sheetOpen = false;
+  document.body.classList.remove('sheet-open');
+  document.getElementById('tabbar').classList.remove('hidden');
+  document.getElementById('project-sheet').classList.remove('active');
+  document.getElementById('sheet-overlay').classList.remove('active');
+}
+
+// Drag to dismiss sheet
+let dragStartY = 0, dragCurrentY = 0, dragging = false;
+const sheetHandle = document.getElementById('sheet-handle');
+const projectSheet = document.getElementById('project-sheet');
+sheetHandle.addEventListener('touchstart', e => { dragStartY = e.touches[0].clientY; dragging = true; sheetHandle.style.cursor = 'grabbing'; }, {passive:true});
+window.addEventListener('touchmove', e => {
+  if (!dragging) return;
+  dragCurrentY = e.touches[0].clientY;
+  const diff = Math.max(0, dragCurrentY - dragStartY);
+  projectSheet.style.transition = 'none';
+  projectSheet.style.transform = `translate3d(0, ${diff}px, 0)`;
+  const overlay = document.getElementById('sheet-overlay');
+  overlay.style.background = `rgba(0,0,0,${0.55 - diff/800})`;
+}, {passive:true});
+window.addEventListener('touchend', () => {
+  if (!dragging) return;
+  dragging = false; sheetHandle.style.cursor = 'grab';
+  projectSheet.style.transition = '';
+  const diff = dragCurrentY - dragStartY;
+  if (diff > 100) { closeSheet(); projectSheet.style.transform = ''; }
+  else { projectSheet.style.transform = ''; }
+  document.getElementById('sheet-overlay').style.background = '';
+});
+
+// ====== INQUIRY ======
+function addInquiry(id) {
+  const p = products.find(x => x.id === id); if (!p) return;
+  if (inquiry.find(i => i.id === id)) { showToast('Уже в inquiry'); return; }
+  inquiry.push({...p, added: Date.now()}); saveInquiry(); updateInquiryBar();
+  showToast(`${p.name} добавлен`); haptic(15);
+}
+function removeInquiry(idx) { inquiry.splice(idx, 1); saveInquiry(); updateInquiryBar(); showToast('Удалён'); haptic(10); }
+function updateInquiryBar() {
+  const bar = document.getElementById('inquiry-bar');
+  const count = document.getElementById('inq-count');
+  if (!inquiry.length) { bar.classList.remove('visible'); return; }
+  count.innerHTML = `<b>${inquiry.length}</b> проект${inquiry.length===1?'':'а'} в inquiry`;
+  bar.classList.add('visible');
+}
+function submitInquiry() {
+  if (!inquiry.length) return;
+  haptic(30); inquiry = []; saveInquiry(); updateInquiryBar();
+  document.getElementById('success-modal').classList.add('active');
+}
+function closeSuccess() { document.getElementById('success-modal').classList.remove('active'); }
+
+// ====== TOAST ======
+let toastTimer;
+function showToast(msg, dur = 2200) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ====== SCROLL HANDLERS (compact nav) ======
+function setupScrollCompact(navId, pageId) {
+  const nav = document.getElementById(navId);
+  const page = document.getElementById(pageId);
+  if (!nav || !page) return;
+  page.addEventListener('scroll', () => {
+    nav.classList.toggle('compact', page.scrollTop > 40);
+  }, {passive:true});
+}
+setupScrollCompact('nav-projects', 'page-projects');
+setupScrollCompact('nav-manifesto', 'page-manifesto');
+setupScrollCompact('nav-contact', 'page-contact');
+
+// ====== PULL TO REFRESH ======
+const shell = document.getElementById('page-projects');
+let ptrStart = 0, ptrPulling = false;
+shell.addEventListener('touchstart', e => { if (shell.scrollTop <= 0) { ptrStart = e.touches[0].clientY; ptrPulling = true; } }, {passive:true});
+shell.addEventListener('touchmove', e => {
+  if (!ptrPulling || shell.scrollTop > 0) return;
+  const diff = e.touches[0].clientY - ptrStart;
+  if (diff > 30 && diff < 200) {
+    document.getElementById('ptr-spin').classList.add('visible');
+    if (diff > 100) document.getElementById('ptr-spin').classList.add('spin');
+  }
+}, {passive:true});
+shell.addEventListener('touchend', () => {
+  if (!ptrPulling) return;
+  const diff = (event.changedTouches ? event.changedTouches[0].clientY : 0) - ptrStart;
+  const spin = document.getElementById('ptr-spin');
+  spin.classList.remove('visible');
+  if (diff > 100 && shell.scrollTop <= 0) { haptic(25); showToast('Обновлено'); renderProjects(document.getElementById('search-input').value); }
+  spin.classList.remove('spin'); ptrPulling = false;
+}, {passive:true});
+</script>
+</body>
+</html>

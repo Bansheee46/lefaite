@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LE FAÎTE</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@200;300;400;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.29/bundled/lenis.min.js"></script>
+
+    <style>
+        :root { 
+            --gold: #d4af37; 
+            --dark: #030303; 
+            --text-main: #e0e0e0;
+            --text-muted: #666666;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            background-color: var(--dark); color: var(--text-main); 
+            font-family: 'Manrope', sans-serif; 
+            overflow-x: hidden; 
+        }
+
+        /* Скрываем системный курсор только для устройств с мышью */
+        @media (hover: hover) and (pointer: fine) { body { cursor: none; } }
+
+        /* --- PRELOADER --- */
+        #preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--dark); z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .shutter { position: absolute; width: 100%; height: 50%; background: #000; transition: transform 1s cubic-bezier(0.8, 0, 0.2, 1); }
+        .shutter.top { top: 0; transform-origin: top; }
+        .shutter.bottom { bottom: 0; transform-origin: bottom; }
+        .loader-text { font-family: 'Italiana', serif; font-size: 2.5rem; letter-spacing: 0.3em; color: var(--gold); z-index: 2; overflow: hidden; }
+        .loader-text span { display: inline-block; transform: translateY(100%); }
+
+        /* --- UI ELEMENTS --- */
+        .vignette {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 800;
+            background: radial-gradient(circle at center, transparent 40%, rgba(0,0,0,0.8) 100%);
+        }
+        .viewfinder { position: fixed; width: 50px; height: 50px; border: 1px solid rgba(255,255,255,0.2); pointer-events: none; z-index: 850; }
+        .vf-tl { top: 4vw; left: 4vw; border-right: none; border-bottom: none; }
+        .vf-tr { top: 4vw; right: 4vw; border-left: none; border-bottom: none; }
+        .vf-bl { bottom: 4vw; left: 4vw; border-right: none; border-top: none; }
+        .vf-br { bottom: 4vw; right: 4vw; border-left: none; border-top: none; }
+
+        .timecode {
+            position: fixed; bottom: 4vw; left: 50%; transform: translateX(-50%);
+            font-family: 'Space Mono', monospace; font-size: 0.8rem; color: rgba(255,255,255,0.4);
+            letter-spacing: 0.1em; z-index: 850; pointer-events: none; mix-blend-mode: difference;
+        }
+
+        .film-grain {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("https://upload.wikimedia.org/wikipedia/commons/7/76/Noise_pattern_with_cross_sections.png");
+            background-size: 150px; opacity: 0.05; pointer-events: none; z-index: 900;
+            animation: grain 0.3s steps(3) infinite;
+        }
+        @keyframes grain { 0%, 100% { transform:translate(0, 0) } 50% { transform:translate(-2%, 2%) } }
+
+        #webgl { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+
+        /* --- BUTTONS --- */
+        .btn {
+            display: inline-block; padding: 1rem 2rem; margin-top: 2rem;
+            font-family: 'Space Mono', monospace; font-size: 0.8rem; letter-spacing: 0.15em; text-transform: uppercase;
+            color: #fff; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.2);
+            text-decoration: none; cursor: pointer; transition: 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+            position: relative; overflow: hidden;
+        }
+        .btn::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: var(--gold); transition: 0.4s cubic-bezier(0.25, 1, 0.5, 1); z-index: -1;
+        }
+        .btn:hover { color: #000; border-color: var(--gold); }
+        .btn:hover::before { left: 0; }
+
+        /* --- HEADER & MENU --- */
+        header { position: fixed; width: 100%; padding: 3vw 6vw; display: flex; justify-content: space-between; align-items: center; z-index: 5000; mix-blend-mode: difference; }
+        .brand { font-family: 'Italiana', serif; font-size: 1.8rem; letter-spacing: 0.15em; cursor: pointer; color: #fff; text-decoration: none; }
+        .menu-btn { font-family: 'Space Mono', monospace; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; color: #fff; padding: 10px; }
+
+        .menu-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(3, 3, 3, 0.95); backdrop-filter: blur(15px);
+            z-index: 4000; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.5s ease;
+        }
+        .menu-overlay.active { opacity: 1; pointer-events: all; }
+        .menu-links { text-align: center; display: flex; flex-direction: column; gap: 2rem; }
+        .menu-links a {
+            font-family: 'Italiana', serif; font-size: 5vw; color: #fff; text-decoration: none;
+            transition: color 0.3s, transform 0.3s; transform: translateY(20px); opacity: 0;
+        }
+        .menu-overlay.active .menu-links a { transform: translateY(0); opacity: 1; }
+        .menu-links a:hover { color: var(--gold); }
+        .menu-footer { position: absolute; bottom: 5vh; font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--text-muted); text-align: center; letter-spacing: 0.1em; }
+
+        /* --- SECTIONS --- */
+        section { position: relative; width: 100%; padding: 0 6vw; }
+        
+        .hero { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding-left: 10vw; }
+        .hero-subtitle { font-family: 'Space Mono', monospace; font-size: 0.9rem; color: var(--gold); letter-spacing: 0.3em; margin-bottom: 2vh; text-transform: uppercase; opacity: 0; }
+        .hero h1 { font-family: 'Italiana', serif; font-size: 7.5vw; line-height: 0.95; color: #fff; opacity: 0; text-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .hero .btn { opacity: 0; }
+
+        .marquee-section { padding: 5vh 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(8px); border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .marquee { white-space: nowrap; overflow: hidden; display: flex; }
+        .marquee-content { display: flex; animation: marquee 30s linear infinite; }
+        .marquee-item { font-family: 'Italiana', serif; font-size: 4vw; padding: 0 3vw; color: transparent; -webkit-text-stroke: 1px rgba(255,255,255,0.3); transition: 0.4s; }
+        .marquee-item:hover { color: var(--gold); -webkit-text-stroke: 1px var(--gold); }
+        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+        .manifesto { min-height: 120vh; display: flex; align-items: center; justify-content: flex-end; padding-right: 10vw; text-align: right; }
+        .manifesto p { font-family: 'Italiana', serif; font-size: 3.5vw; line-height: 1.4; width: 65%; color: #fff; text-shadow: 0 5px 20px rgba(0,0,0,1); }
+        .highlight { color: var(--gold); font-style: italic; }
+
+        .projects { padding: 20vh 6vw; background: linear-gradient(to bottom, transparent, #050505 20%); }
+        .section-label { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--gold); letter-spacing: 0.2em; border-bottom: 1px solid rgba(212, 175, 55, 0.3); padding-bottom: 1rem; margin-bottom: 10vh; display: inline-block; }
+        
+        .project-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25vh; }
+        .project-info { flex: 1; padding: 0 4vw; }
+        .p-num { font-family: 'Space Mono', monospace; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem; display: block; }
+        .p-title { font-family: 'Italiana', serif; font-size: 5vw; margin-bottom: 1.5rem; transition: 0.5s cubic-bezier(0.25, 1, 0.5, 1); line-height: 0.9; cursor: pointer; }
+        .project-row:hover .p-title { transform: skewX(-5deg) translateX(20px); color: var(--gold); }
+        .p-desc { font-size: 1rem; color: var(--text-muted); max-width: 400px; line-height: 1.6; }
+        
+        .p-img { width: 45vw; height: 32vw; overflow: hidden; position: relative; cursor: pointer; }
+        .p-img::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.4); transition: 0.5s; }
+        .project-row:hover .p-img::after { background: transparent; }
+        .p-img img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) sepia(0.2) contrast(1.2); transition: 1.2s cubic-bezier(0.19, 1, 0.22, 1); transform: scale(1.1); }
+        .project-row:hover .p-img img { filter: grayscale(0) contrast(1.1); transform: scale(1); }
+
+        /* --- FOOTER --- */
+        footer { padding: 15vh 6vw 5vh 6vw; background: #030303; border-top: 1px solid rgba(255,255,255,0.05); text-align: center; }
+        .footer-title { font-family: 'Italiana', serif; font-size: 6vw; color: #fff; margin-bottom: 2rem; }
+        .footer-grid { display: flex; justify-content: space-between; align-items: flex-start; margin-top: 10vh; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 5vh; text-align: left;}
+        .footer-col h4 { font-family: 'Space Mono', monospace; color: var(--gold); font-size: 0.8rem; letter-spacing: 0.1em; margin-bottom: 1.5rem; }
+        .footer-col p, .footer-col a { display: block; color: var(--text-muted); text-decoration: none; font-size: 1rem; line-height: 1.6; transition: 0.3s; margin-bottom: 0.5rem; }
+        .footer-col a:hover { color: #fff; }
+        .footer-copyright { margin-top: 10vh; font-family: 'Space Mono', monospace; font-size: 0.7rem; color: #444; text-align: center; }
+
+        /* --- NEW CURSOR (Zero-Latency & Clean) --- */
+        #cursor {
+            position: fixed; top: 0; left: 0;
+            width: 16px; height: 16px;
+            border: 1.5px solid rgba(255,255,255,0.8);
+            border-radius: 50%;
+            pointer-events: none; z-index: 10000;
+            mix-blend-mode: difference;
+            /* Плавное изменение формы, но не позиции */
+            transition: width 0.2s ease, height 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+            transform: translate3d(-50%, -50%, 0); /* Аппаратное ускорение */
+            will-change: transform;
+        }
+        .hovered #cursor {
+            width: 50px; height: 50px;
+            background: rgba(255, 255, 255, 1);
+            border-color: transparent;
+        }
+
+        @media (max-width: 900px) {
+            .hero { padding-left: 6vw; }
+            .hero h1 { font-size: 11vw; }
+            .manifesto { justify-content: flex-start; padding-right: 6vw; text-align: left; }
+            .manifesto p { width: 100%; font-size: 7vw; }
+            .project-row { flex-direction: column-reverse !important; gap: 3rem; margin-bottom: 15vh; }
+            .project-info { padding: 0; }
+            .p-title { font-size: 10vw; }
+            .p-img { width: 100%; height: 60vw; }
+            .footer-grid { flex-direction: column; gap: 3rem; }
+            .viewfinder { display: none; }
+            .menu-links a { font-size: 10vw; }
+            #cursor { display: none; } /* Отключаем кастомный курсор на тач-устройствах */
+        }
+    </style>
+    
+    <script type="importmap">
+        { "imports": {
+            "three": "https://unpkg.com/three@0.150.1/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.150.1/examples/jsm/"
+        }}
+    </script>
+</head>
+<body id="top">
+
+    <!-- UI ELEMENTS -->
+    <div class="vignette"></div>
+    <div class="viewfinder vf-tl"></div>
+    <div class="viewfinder vf-tr"></div>
+    <div class="viewfinder vf-bl"></div>
+    <div class="viewfinder vf-br"></div>
+    <div class="timecode" id="timecode">REC • 00:00:00:00</div>
+
+    <!-- PRELOADER -->
+    <div id="preloader">
+        <div class="shutter top"></div>
+        <div class="shutter bottom"></div>
+        <div class="loader-text"><span id="loader-word">LE FAÎTE</span></div>
+    </div>
+
+    <!-- FULLSCREEN MENU -->
+    <div class="menu-overlay" id="menu-overlay">
+        <div class="menu-links">
+            <a href="#projects" class="interactive scroll-link" style="transition-delay: 0.1s;">Projects</a>
+            <a href="#manifesto" class="interactive scroll-link" style="transition-delay: 0.2s;">Manifesto</a>
+            <a href="#contact" class="interactive scroll-link" style="transition-delay: 0.3s; color: var(--gold);">Contact Us</a>
+        </div>
+        <div class="menu-footer">PARIS • DUBAI • MONACO</div>
+    </div>
+
+    <div class="film-grain"></div>
+    <div id="webgl"></div>
+
+    <header>
+        <a href="#top" class="brand interactive scroll-link">LE FAÎTE</a>
+        <div class="menu-btn interactive" id="menu-btn">[ MENU ]</div>
+    </header>
+
+    <div id="cursor"></div>
+
+    <main>
+        <!-- HERO -->
+        <section class="hero">
+            <div class="hero-subtitle">Архитектурная режиссура</div>
+            <h1 class="hero-title">CINEMATIC<br>ARCHITECTURE</h1>
+            <!-- Логичная кнопка: скроллит к блоку контактов -->
+            <a href="#contact" class="btn interactive scroll-link">REQUEST PRIVATE VIEWING</a>
+        </section>
+
+        <!-- MARQUEE -->
+        <section class="marquee-section gs-reveal">
+            <div class="marquee">
+                <div class="marquee-content">
+                    <span class="marquee-item">FORM FOLLOWS FICTION — PARIS — DUBAI — MONACO —</span>
+                    <span class="marquee-item">FORM FOLLOWS FICTION — PARIS — DUBAI — MONACO —</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- MANIFESTO -->
+        <section id="manifesto" class="manifesto gs-reveal">
+            <p>Мы не строим здания.<br>Мы возводим <span class="highlight">декорации для вашей жизни</span>. <br>Бетон — это холст. <br>Свет — это кисть.</p>
+        </section>
+
+        <!-- PROJECTS -->
+        <section id="projects" class="projects">
+            <div class="section-label gs-reveal">СЦЕНАРИИ // 01</div>
+            
+            <div class="project-row gs-reveal">
+                <div class="project-info">
+                    <span class="p-num">SCENE_01 : OBSIDIAN</span>
+                    <div class="p-title interactive">TWIN MONOLITH</div>
+                    <div class="p-desc">Две башни, соединенные мостом на высоте 150 метров. Фасады из обсидианового стекла отражают рассветы мегаполиса.</div>
+                    <br>
+                    <!-- Коммерческая кнопка: Открывает почту с заготовленной темой -->
+                    <a href="mailto:vision@lefaite.com?subject=Inquiry:%20TWIN%20MONOLITH" class="btn interactive">REQUEST DOSSIER</a>
+                </div>
+                <div class="p-img interactive"><img src="https://images.unsplash.com/photo-1486325212027-8081e485255e?q=80&w=1200&auto=format&fit=crop" alt="Obsidian Tower"></div>
+            </div>
+            
+            <div class="project-row gs-reveal" style="flex-direction: row-reverse;">
+                <div class="project-info" style="text-align: right;">
+                    <span class="p-num">SCENE_02 : BRUTALISM</span>
+                    <div class="p-title interactive">THE VOID MANSION</div>
+                    <div class="p-desc">Вилла, высеченная в скалах на Лазурном берегу. Контраст дикой текстуры камня и идеально гладкого бетона.</div>
+                    <br>
+                    <!-- Коммерческая кнопка: Открывает почту с заготовленной темой -->
+                    <a href="mailto:vision@lefaite.com?subject=Inquiry:%20THE%20VOID%20MANSION" class="btn interactive">REQUEST DOSSIER</a>
+                </div>
+                <div class="p-img interactive"><img src="https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?q=80&w=1200&auto=format&fit=crop" alt="The Void"></div>
+            </div>
+        </section>
+
+        <!-- FOOTER (CONTACT) -->
+        <footer id="contact">
+            <div class="footer-title gs-reveal interactive">START A PROJECT</div>
+            <a href="mailto:vision@lefaite.com" class="btn interactive gs-reveal" style="margin-top:0;">INITIATE DIALOGUE</a>
+            
+            <div class="footer-grid gs-reveal">
+                <div class="footer-col">
+                    <h4>HEADQUARTERS</h4>
+                    <p>15 Avenue Montaigne,<br>75008 Paris, France</p>
+                </div>
+                <div class="footer-col">
+                    <h4>CONTACT</h4>
+                    <a href="mailto:vision@lefaite.com" class="interactive">vision@lefaite.com</a>
+                    <a href="tel:+33140506070" class="interactive">+33 1 40 50 60 70</a>
+                </div>
+                <div class="footer-col">
+                    <h4>SOCIALS</h4>
+                    <a href="https://instagram.com" target="_blank" class="interactive">Instagram</a>
+                    <a href="https://linkedin.com" target="_blank" class="interactive">LinkedIn</a>
+                    <a href="https://behance.net" target="_blank" class="interactive">Behance</a>
+                </div>
+            </div>
+            <div class="footer-copyright">© 2024 LE FAÎTE ARCHITECTURE. FIN DE SÉANCE. · Кейс студии Bansheebbyy</div>
+        </footer>
+    </main>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        
+        const isMobile = window.innerWidth <= 900;
+
+        // --- 1. Шейдер Линзы ---
+        const LensShader = {
+            uniforms: { 'tDiffuse': { value: null }, 'amount': { value: 0.0025 }, 'time': { value: 0.0 } },
+            vertexShader: `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            fragmentShader: `
+                uniform sampler2D tDiffuse; uniform float amount; uniform float time; varying vec2 vUv;
+                void main() {
+                    vec2 offset = amount * vec2(cos(time), sin(time));
+                    vec4 cr = texture2D(tDiffuse, vUv + offset);
+                    vec4 cga = texture2D(tDiffuse, vUv);
+                    vec4 cb = texture2D(tDiffuse, vUv - offset);
+                    gl_FragColor = vec4(cr.r, cga.g, cb.b, cga.a);
+                }`
+        };
+
+        // --- 2. Сцена и Камера ---
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x020202, 0.015);
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 200);
+        const cameraTarget = new THREE.Vector3(0, 0, 0); 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(isMobile ? 1 : Math.min(window.devicePixelRatio, 1.5));
+        document.getElementById('webgl').appendChild(renderer.domElement);
+
+        // --- 3. Постобработка ---
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth/2, window.innerHeight/2), 1.2, 0.5, 0.7);
+        bloom.threshold = 0.1; bloom.strength = 1.8; bloom.radius = 0.8;
+        composer.addPass(bloom);
+        const lensPass = new ShaderPass(LensShader);
+        composer.addPass(lensPass);
+
+        // --- 4. Архитектура ---
+        const worldGroup = new THREE.Group(); scene.add(worldGroup);
+        const complex = new THREE.Group(); worldGroup.add(complex);
+
+        const floors = isMobile ? 30 : 50; 
+        const towers = 2; const totalInstances = floors * towers;
+
+        const slabGeo = new THREE.BoxGeometry(6, 0.4, 6);
+        const coreGeo = new THREE.BoxGeometry(3, 1, 3);
+        const glassGeo = new THREE.BoxGeometry(5.5, 0.6, 5.5);
+        const windowGeo = new THREE.BoxGeometry(1.5, 0.5, 1.5); 
+
+        const slabMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 1, metalness: 0 });
+        const coreMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.9 });
+        const glassMat = new THREE.MeshPhysicalMaterial({ color: 0x000000, metalness: 1, roughness: 0.0, transmission: 0.4, transparent: true });
+        const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); 
+
+        const instSlabs = new THREE.InstancedMesh(slabGeo, slabMat, totalInstances + 10);
+        const instCores = new THREE.InstancedMesh(coreGeo, coreMat, totalInstances);
+        const instGlass = new THREE.InstancedMesh(glassGeo, glassMat, totalInstances);
+        const instLights = new THREE.InstancedMesh(windowGeo, lightMat, totalInstances * 4);
+
+        const dummy = new THREE.Object3D(); const colorDummy = new THREE.Color();
+        let lightIndex = 0; let bridgeIndex = totalInstances;
+
+        for(let t = 0; t < towers; t++) {
+            const towerOffsetX = t === 0 ? -4 : 4; const towerOffsetZ = t === 0 ? 2 : -2; 
+            for(let i = 0; i < floors; i++) {
+                const idx = t * floors + i;
+                const y = (i - floors/2) * 1.0; 
+                const scaleXZ = 1 - (i * 0.008); 
+
+                dummy.position.set(towerOffsetX, y, towerOffsetZ); dummy.scale.set(scaleXZ, 1, scaleXZ);
+                if(i % 3 === 0) dummy.position.x += (Math.random() - 0.5) * 0.5;
+                dummy.updateMatrix(); instSlabs.setMatrixAt(idx, dummy.matrix);
+
+                dummy.position.set(towerOffsetX, y + 0.5, towerOffsetZ); dummy.scale.set(scaleXZ, 1, scaleXZ);
+                dummy.updateMatrix(); instCores.setMatrixAt(idx, dummy.matrix); instGlass.setMatrixAt(idx, dummy.matrix);
+
+                for(let l = 0; l < 4; l++) {
+                    if(Math.random() > 0.7) { 
+                        dummy.position.set(towerOffsetX + (Math.random() - 0.5) * 4 * scaleXZ, y + 0.5, towerOffsetZ + (Math.random() - 0.5) * 4 * scaleXZ);
+                        dummy.scale.set(scaleXZ, 1, scaleXZ); dummy.updateMatrix(); instLights.setMatrixAt(lightIndex, dummy.matrix);
+                        colorDummy.setHex(Math.random() > 0.2 ? 0xffaa00 : 0x00aaff); colorDummy.multiplyScalar(1 - (i/floors)*0.5); 
+                        instLights.setColorAt(lightIndex, colorDummy);
+                    } else { instLights.setMatrixAt(lightIndex, new THREE.Matrix4().makeScale(0,0,0)); }
+                    lightIndex++;
+                }
+
+                if(t === 0 && i > 10 && i % 15 === 0) {
+                    dummy.position.set(0, y, 0); dummy.scale.set(2, 0.5, 1.5); dummy.rotation.z = (Math.random() - 0.5) * 0.2; 
+                    dummy.updateMatrix(); instSlabs.setMatrixAt(bridgeIndex, dummy.matrix); bridgeIndex++;
+                }
+            }
+        }
+        instLights.instanceColor.needsUpdate = true; complex.add(instSlabs, instCores, instGlass, instLights);
+
+        const pGeo = new THREE.BufferGeometry(); const pPos = new Float32Array(1500 * 3);
+        for(let i=0; i<4500; i++) pPos[i] = (Math.random() - 0.5) * 60; pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+        const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.1, color: 0x88bbff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending }));
+        worldGroup.add(particles);
+
+        // --- 5. Освещение ---
+        const topLight = new THREE.SpotLight(0xffffff, 8); topLight.position.set(0, 40, 0); topLight.angle = 0.5; topLight.penumbra = 1; scene.add(topLight);
+        const bottomCyan = new THREE.SpotLight(0x0055ff, 25); bottomCyan.position.set(0, -20, 10); bottomCyan.angle = 1; bottomCyan.penumbra = 1; scene.add(bottomCyan);
+
+        // --- 6. Инициализация и Анимации ---
+        gsap.registerPlugin(ScrollTrigger);
+        const lenis = new Lenis({ lerp: 0.07, smoothWheel: true });
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add((time) => lenis.raf(time * 1000)); gsap.ticker.lagSmoothing(0);
+
+        window.addEventListener('load', () => {
+            renderer.compile(scene, camera); composer.render(); // Пре-рендер
+            requestAnimationFrame(() => {
+                const tl = gsap.timeline();
+                tl.fromTo("#loader-word", { y: "100%" }, { y: "0%", duration: 1.2, ease: "power4.out" })
+                  .to("#loader-word", { y: "-100%", duration: 0.8, ease: "power3.in", delay: 0.4 })
+                  .to(".shutter.top", { scaleY: 0, duration: 1, ease: "power4.inOut" }, "-=0.2")
+                  .to(".shutter.bottom", { scaleY: 0, duration: 1, ease: "power4.inOut" }, "-=1")
+                  .set("#preloader", { display: "none" })
+                  .fromTo(".hero-subtitle", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1 }, "-=0.5")
+                  .fromTo(".hero h1", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1.5, ease: "power4.out" }, "-=0.8")
+                  .fromTo(".hero .btn", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 1, ease: "power3.out" }, "-=1")
+                  .fromTo(camera.position, { y: -10, z: isMobile ? 45 : 35 }, { y: 0, z: isMobile ? 35 : 25, duration: 3, ease: "power3.inOut" }, "-=2.5")
+                  .fromTo(worldGroup.rotation, { y: -Math.PI / 6 }, { y: 0, duration: 3, ease: "power3.inOut", onComplete: initScrollAnimations }, "-=3");
+             
+            });
+        });
+
+        function initScrollAnimations() {
+            gsap.to(complex.rotation, { y: Math.PI * 0.8, scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.5 }});
+            gsap.to(camera.position, { y: 12, z: 20, scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.5 }});
+            gsap.to(cameraTarget, { y: 8, scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 1.5 }});
+        }
+        gsap.utils.toArray('.gs-reveal').forEach(elem => {
+            gsap.fromTo(elem, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 1.2, ease: "power3.out", scrollTrigger: { trigger: elem, start: "top 85%" } });
+        });
+
+        // --- 7. Навигация и Ссылки (Меню и Якоря) ---
+        const menuBtn = document.getElementById('menu-btn');
+        const menuOverlay = document.getElementById('menu-overlay');
+        let menuOpen = false;
+
+        function toggleMenu() {
+            menuOpen = !menuOpen;
+            if (menuOpen) {
+                menuOverlay.classList.add('active'); menuBtn.innerText = "[ CLOSE ]"; lenis.stop();
+            } else {
+                menuOverlay.classList.remove('active'); menuBtn.innerText = "[ MENU ]"; lenis.start();
+            }
+        }
+        menuBtn.addEventListener('click', toggleMenu);
+
+        // Плавный скролл по якорным ссылкам через Lenis
+        document.querySelectorAll('.scroll-link').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                const targetElement = document.querySelector(targetId);
+                if(targetElement) {
+                    if(menuOpen) toggleMenu(); // Закрываем меню, если оно открыто
+                    lenis.scrollTo(targetElement, { offset: 0, duration: 1.5, easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+                }
+            });
+        });
+
+        // --- 8. UI Взаимодействия (Timecode, НОВЫЙ КУРСОР) ---
+        const tcElement = document.getElementById('timecode'); let startTime = Date.now();
+        setInterval(() => {
+            const diff = Date.now() - startTime;
+            const h = String(Math.floor(diff / 3600000)).padStart(2, '0'); const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+            const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0'); const ms = String(Math.floor((diff % 1000) / 10)).padStart(2, '0');
+            tcElement.innerText = `REC • ${h}:${m}:${s}:${ms}`;
+        }, 40);
+
+        let targetCamX = 0;
+        if (!isMobile) {
+            const cursor = document.getElementById('cursor');
+            window.addEventListener('mousemove', (e) => { 
+                targetCamX = (e.clientX / window.innerWidth - 0.5) * 4;
+                
+                // ZERO-LATENCY КУРСОР: Обновляем напрямую через CSS Transform
+                cursor.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
+            });
+
+            // Эффекты наведения
+            document.querySelectorAll('.interactive').forEach(el => {
+                el.addEventListener('mouseenter', () => document.body.classList.add('hovered'));
+                el.addEventListener('mouseleave', () => document.body.classList.remove('hovered'));
+            });
+        }
+
+        // --- 9. Render Loop ---
+        const clock = new THREE.Clock();
+        function animate() {
+            const time = clock.getElapsedTime();
+            particles.rotation.y = time * 0.02; particles.position.y = (time * 0.5) % 10;
+            lensPass.uniforms.time.value = time * 2.0;
+            const velocity = Math.abs(lenis.velocity || 0); gsap.to(lensPass.uniforms.amount, { value: 0.0025 + (velocity * 0.0002), duration: 0.1 });
+
+            if (!isMobile) camera.position.x += (targetCamX - camera.position.x) * 0.05;
+            camera.lookAt(cameraTarget);
+            composer.render(); requestAnimationFrame(animate);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight); composer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LE FAÎTE — Документация</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Manrope:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+:root{--gold:#d4af37;--dark:#030303;--text-main:#e0e0e0;--text-muted:#888;--hairline:rgba(255,255,255,0.08)}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Manrope',system-ui,sans-serif;background:var(--dark);color:var(--text-main);line-height:1.75;-webkit-font-smoothing:antialiased;min-height:100vh}
+::selection{background:var(--gold);color:var(--dark)}
+
+/* Header */
+.doc-header{position:sticky;top:0;left:0;width:100%;z-index:100;background:rgba(3,3,3,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--hairline)}
+.doc-header-inner{max-width:900px;margin:0 auto;padding:1.2rem 1.5rem;display:flex;flex-wrap:wrap;gap:1rem;align-items:center;justify-content:space-between}
+.doc-logo{font-family:'Italiana',serif;font-size:1.3rem;color:var(--text-main);text-decoration:none;letter-spacing:0.1em}
+.doc-logo span{color:var(--gold)}
+.doc-nav{display:flex;gap:1.2rem;flex-wrap:wrap;align-items:center}
+.doc-nav a{font-family:'Space Mono',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);text-decoration:none;transition:color 0.3s;white-space:nowrap}
+.doc-nav a:hover,.doc-nav a.active{color:var(--gold)}
+.doc-back{font-family:'Space Mono',monospace;font-size:0.65rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);text-decoration:none;border:1px solid rgba(212,175,55,0.3);padding:0.35rem 0.8rem;border-radius:4px;transition:background 0.3s}
+.doc-back:hover{background:rgba(212,175,55,0.08)}
+
+/* Main content */
+.doc-main{max-width:800px;margin:0 auto;padding:3rem 1.5rem 5rem}
+.doc-main h1{font-family:'Italiana',serif;font-size:clamp(1.8rem,5vw,2.6rem);color:var(--gold);font-weight:400;margin-bottom:0.5em;padding-bottom:0.4em;border-bottom:1px solid rgba(212,175,55,0.25);line-height:1.15}
+.doc-main h2{font-family:'Italiana',serif;font-size:clamp(1.4rem,3.5vw,1.9rem);color:#fff;font-weight:400;margin-top:2.2em;margin-bottom:0.6em;line-height:1.2}
+.doc-main h3{font-family:'Manrope',sans-serif;font-size:1.15rem;color:var(--gold);font-weight:600;margin-top:1.8em;margin-bottom:0.5em}
+.doc-main h4{font-family:'Manrope',sans-serif;font-size:1rem;color:#ccc;font-weight:600;margin-top:1.5em;margin-bottom:0.4em}
+.doc-main p{margin:0.8em 0;color:var(--text-main)}
+.doc-main a{color:var(--gold);text-decoration:none;border-bottom:1px solid rgba(212,175,55,0.2);transition:border-color 0.3s}
+.doc-main a:hover{border-bottom-color:var(--gold)}
+.doc-main strong{color:#fff;font-weight:600}
+.doc-main em{font-style:italic;color:#ccc}
+
+/* Lists */
+.doc-main ul,.doc-main ol{margin:1em 0;padding-left:1.6em}
+.doc-main li{margin:0.35em 0}
+.doc-main ul li::marker{color:var(--gold)}
+
+/* Blockquote */
+.doc-main blockquote{border-left:2px solid var(--gold);padding-left:1rem;margin:1.2em 0;color:var(--text-muted);font-style:italic}
+.doc-main blockquote p{margin:0.4em 0}
+
+/* Code */
+.doc-main code{font-family:'Space Mono',monospace;font-size:0.85em;background:rgba(255,255,255,0.06);padding:0.15em 0.4em;border-radius:3px;color:#e8c84a}
+.doc-main pre{background:rgba(255,255,255,0.04);border:1px solid var(--hairline);border-radius:8px;padding:1rem;margin:1.2em 0;overflow-x:auto}
+.doc-main pre code{background:none;padding:0;color:#e0e0e0;font-size:0.82em;line-height:1.6}
+
+/* Tables */
+.doc-main table{width:100%;border-collapse:collapse;margin:1.5em 0;font-size:0.9rem}
+.doc-main th{font-family:'Space Mono',monospace;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);text-align:left;border-bottom:1px solid rgba(212,175,55,0.35);padding:0.6em 0.8em;font-weight:700}
+.doc-main td{border-bottom:1px solid rgba(255,255,255,0.06);padding:0.6em 0.8em;vertical-align:top;color:#ccc}
+.doc-main tr:hover td{background:rgba(255,255,255,0.02)}
+.doc-main td code{font-size:0.8em}
+
+/* HR */
+.doc-main hr{border:0;border-top:1px solid var(--hairline);margin:2.5rem 0}
+
+/* Loading & Error */
+.doc-status{font-family:'Space Mono',monospace;font-size:0.8rem;color:var(--text-muted);text-align:center;padding:4rem 0;letter-spacing:0.05em}
+.doc-error{color:#ff6b6b;text-align:center;padding:4rem 0}
+.doc-error h2{font-family:'Italiana',serif;color:#ff6b6b;margin-bottom:0.5em}
+
+/* Mobile */
+@media(max-width:640px){
+  .doc-header-inner{padding:1rem}
+  .doc-nav{gap:0.8rem}
+  .doc-nav a{font-size:0.6rem;letter-spacing:0.06em}
+  .doc-main{padding:2rem 1rem 4rem}
+  .doc-main table{font-size:0.8rem}
+  .doc-main th,.doc-main td{padding:0.4em}
+}
+</style>
+</head>
+<body>
+
+<header class="doc-header">
+  <div class="doc-header-inner">
+    <a href="landing.html" class="doc-logo">LE <span>FAÎTE</span></a>
+    <nav class="doc-nav" id="doc-nav">
+      <a href="?file=CASE.md" data-file="CASE.md">О проекте</a>
+      <a href="?file=SOLUTION.md" data-file="SOLUTION.md">Эволюция</a>
+      <a href="?file=TECH.md" data-file="TECH.md">Технологии</a>
+      <a href="?file=ARCHITECTURE.md" data-file="ARCHITECTURE.md">Архитектура</a>
+      <a href="?file=DESIGN.md" data-file="DESIGN.md">Дизайн</a>
+      <a href="?file=DESIGN_PRINCIPLES.md" data-file="DESIGN_PRINCIPLES.md">Принципы</a>
+      <a href="?file=README.md" data-file="README.md">Readme</a>
+    </nav>
+    <a href="landing.html" class="doc-back">← Кейс</a>
+  </div>
+</header>
+
+<main class="doc-main" id="content">
+  <div class="doc-status" id="status">Загрузка документа…</div>
+</main>
+
+<script>
+const ALLOWED = ['CASE.md','SOLUTION.md','TECH.md','ARCHITECTURE.md','DESIGN.md','DESIGN_PRINCIPLES.md','README.md'];
+
+const params = new URLSearchParams(window.location.search);
+let file = params.get('file') || 'CASE.md';
+
+// Security: whitelist only
+if (!ALLOWED.includes(file)) file = 'CASE.md';
+
+const contentEl = document.getElementById('content');
+const statusEl = document.getElementById('status');
+
+// Highlight active nav link
+document.querySelectorAll('.doc-nav a').forEach(a => {
+  a.classList.toggle('active', a.dataset.file === file);
+});
+
+fetch(file)
+  .then(r => {
+    if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+    return r.text();
+  })
+  .then(md => {
+    // Update page title from first H1 if possible
+    const h1Match = md.match(/^#\s+(.+)$/m);
+    if (h1Match) document.title = h1Match[1].replace(/<[^>]+>/g,'') + ' — LE FAÎTE';
+
+    const html = marked.parse(md, { gfm: true, breaks: false });
+    contentEl.innerHTML = html;
+
+    // Intercept internal .md links and rewrite to docs.html
+    contentEl.addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      const href = a.getAttribute('href');
+      if (!href) return;
+      // Only handle relative .md links
+      if (href.endsWith('.md') && !href.includes(':') && !href.startsWith('//')) {
+        const target = href.split(/[\/]/).pop();
+        if (ALLOWED.includes(target)) {
+          e.preventDefault();
+          window.location.href = '?file=' + encodeURIComponent(target);
+        }
+      }
+    });
+  })
+  .catch(err => {
+    contentEl.innerHTML = `
+      <div class="doc-error">
+        <h2>Не удалось загрузить документ</h2>
+        <p>${err.message}</p>
+        <p style="margin-top:1rem;color:#888">Попробуйте открыть через <code>python3 -m http.server</code> или проверьте наличие файла <code>${file}</code>.</p>
+      </div>
+    `;
+  });
+</script>
+</body>
+</html>
