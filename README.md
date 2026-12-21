@@ -1,6 +1,6 @@
-# LE FAÎTE — Cinematic Architecture Case Study
+# LE FAÎTE — Cinematic Architecture
 
-**Luxury-платформа для архитектурного бюро: тёмный изумруд, золото, WebGL-сцена и мобильное приложение в одном кейсе.**
+**Платформа для архитектурного бюро: тёмный изумруд, золото, WebGL-сцена на Three.js, мобильный UI, PWA и документация кейса в одном репозитории.**
 
 [![Live Demo](https://img.shields.io/badge/Открыть_кейс-bansheee46.github.io%2Flefaite-0F2A24?style=for-the-badge&logo=githubpages&logoColor=white)](https://bansheee46.github.io/lefaite/)
 [![SPA](https://img.shields.io/badge/SPA-desk.html-102C26?style=flat-square)](https://bansheee46.github.io/lefaite/desk.html)
@@ -13,14 +13,14 @@
 > **Студия:** Bansheebbyy — мобильная и веб-разработка  
 > **Формат:** Digital Product Case Study  
 > **Категория:** Luxury Architecture / Real Estate  
-> **Платформа:** Web (SPA / PWA)  
+> **Платформа:** Web (SPA / PWA) и мобильный UI  
 > **Год:** 2026
 
 ---
 
 ## О проекте
 
-**LE FAÎTE** — концепт цифровой платформы для архитектурного бюро, работающего с премиальной недвижимостью. Проект показывает, как один HTML-файл может стать полноценной кинематографичной сценой: Three.js r150 через importmap, GSAP для хореографии, Lenis для плавного скролла, шейдерная линза, реагирующая на скорость прокрутки, и bloom-свечение.
+**LE FAÎTE** — концепт цифровой платформы для архитектурного бюро, работающего с премиальной недвижимостью. Кинематографичный первый экран, тёмная изумрудная палитра с золотом и WebGL-сцена задают ощущение закрытого клуба, а дальше раскрываются проекты бюро, этапы работы и форма запроса.
 
 <table>
 <tr>
@@ -33,45 +33,49 @@
 </tr>
 </table>
 
-## Разделы сайта
+### Разделы сайта
 
 - **Hero** — кинематографичный первый экран с WebGL-сценой и золотой типографикой.
 - **Возможности опыта** — преимущества платформы и подача материалов.
 - **Проекты** — карточки объектов («Twin Monolith», «The Void Mansion» и др.) с ценами и статусами.
-- **Процесс** — этапы работы и метрики (1 HTML-файл, 60 FPS, 0 зависимостей в рантайме кроме CDN).
-- **Inquiry** — форма запроса с валидацией и красивыми состояниями.
+- **Процесс** — этапы работы и метрики: один HTML-файл, 60 FPS, zero-runtime dependencies кроме CDN.
+- **Inquiry** — форма запроса с валидацией и аккуратными состояниями.
+
+### Технологии
+
+| Слой | Технологии |
+|------|------------|
+| 3D | Three.js r150, кастомные шейдеры, шейдерная линза, bloom |
+| Анимации | GSAP, Lenis smooth scroll |
+| Интерфейс | HTML5, CSS3, Vanilla JS |
+| PWA | `manifest.json`, `sw.js` |
+| Данные | `projects.json`, динамическая загрузка |
+
+## Демо
+
+| Раздел | Ссылка |
+|--------|--------|
+| Презентация кейса | [bansheee46.github.io/lefaite/](https://bansheee46.github.io/lefaite/) |
+| Десктопная SPA-версия | [.../desk.html](https://bansheee46.github.io/lefaite/desk.html) |
+| Мобильная версия | [.../app.html](https://bansheee46.github.io/lefaite/app.html) |
+| Документация | [.../docs.html](https://bansheee46.github.io/lefaite/docs.html) |
 
 ## Что внутри
 
 | Путь | Назначение |
 |------|-----------|
-| `index.html` | **Презентационный кейс** (по умолчанию) — лендинг с мокапами iPhone / Android и описанием проекта |
-| `desk.html` | **Главный продукт** — интерактивный SPA с 3D WebGL-сценой, GSAP и inquiry |
-| `app.html`, `app-android.html` | Мобильная версия с нижним таб-баром для iframe в мокапе |
+| `index.html` | Презентационный кейс с мокапами iPhone / Android |
+| `desk.html` | Интерактивный SPA с 3D WebGL-сценой, GSAP и inquiry |
+| `app.html`, `app-android.html` | Мобильная версия с нижним таб-баром |
 | `docs.html` | Документация кейса в браузере (marked.js) |
 | `projects.json` | Данные портфолио, загружаются динамически |
 | `manifest.json`, `sw.js` | PWA-манифест и Service Worker |
-| `CASE.md`, `SOLUTION.md`, `DESIGN.md`, `TECH.md`, `ARCHITECTURE.md`, `DESIGN_PRINCIPLES.md` | Полная документация кейса |
-
-## Быстрый старт
-
-```bash
-git clone https://github.com/Bansheee46/lefaite.git
-cd lefaite
-python3 -m http.server 8000
-```
-
-| Что открыть | Адрес |
-|-------------|-------|
-| Презентация кейса | `http://localhost:8000/` (`index.html`) |
-| Десктопная SPA-версия | `http://localhost:8000/desk.html` |
-| Мобильная версия | `http://localhost:8000/app.html` |
-| Документация | `http://localhost:8000/docs.html` |
+| `CASE.md`, `SOLUTION.md`, `DESIGN.md`, `TECH.md`, `ARCHITECTURE.md`, `DESIGN_PRINCIPLES.md` | Документация кейса |
 
 ## Архитектура решения
 
 ```
-Сейчас:                      Будущее (если нужен нативный бинарник):
+Сейчас:                      Нативное приложение (план):
 ┌─────────────┐              ┌─────────────┐
 │   Browser   │              │  Capacitor  │
 │  (Chrome)   │              │   Shell     │
@@ -91,7 +95,7 @@ python3 -m http.server 8000
 | **PWA** | `manifest.json` + `sw.js` | ✅ Готово |
 | **API-данные** | `projects.json` | ✅ Готово |
 | **Mobile wrapper** | Capacitor | ⏳ Roadmap |
-| **Backend** | Supabase / Firebase (inquiry, проекты, auth) | ⏳ Roadmap |
+| **Backend** | Supabase / Firebase (inquiry, проекты, авторизация) | ⏳ Roadmap |
 
 ## Документация кейса
 
@@ -102,10 +106,11 @@ python3 -m http.server 8000
 - [TECH.md](TECH.md) — стек и performance budget
 - [ARCHITECTURE.md](ARCHITECTURE.md) — архитектура и data flow
 
-## О студии Bansheebbyy
+## WebGL-версия
 
-Кейс создан студией **Bansheebbyy**: мобильная и веб-разработка, 3D и интерактив (Three.js, WebGL, GSAP), UI/UX дизайн и прототипирование, адаптивные интерфейсы и дизайн-системы.
+**[LE-FA-TE](https://github.com/Bansheee46/LE-FA-TE)** — самостоятельный одностраничный сайт с ночным мегаполисом, шейдерной линзой и HUD-хроникой.
 
 ---
 
-*Fin. Подробности эволюции решения — в [SOLUTION.md](SOLUTION.md).*
+**Автор:** [Bansheebbyy](https://bansheee46.github.io/Bansheebbyy/) — digital-студия уютных интерфейсов · 2026  
+[GitHub](https://github.com/Bansheee46) · [Все проекты](https://github.com/Bansheee46?tab=repositories)
